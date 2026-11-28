@@ -64,6 +64,8 @@ pub trait BoardGame: Clone + Serialize + DeserializeOwned + 'static {
     fn turn(&self) -> usize;
     fn score(&self, player: usize) -> u32;
     fn finished(&self) -> bool;
+    /// Whether time can change this board before its next input (including AI and input delays).
+    fn needs_frame(&self) -> bool;
     fn tick(&mut self, dt: f64) -> Vec<Feedback>;
     fn touch(&mut self, phase: TouchPhase, point: Point, size: Size) -> Vec<Feedback>;
     fn haptic(_event: Feedback, default: chrome::Pattern) -> chrome::Pattern {
@@ -128,13 +130,14 @@ struct Ui<G: BoardGame> {
     overlay: Signal<Overlay>,
     back: Cell<Overlay>,
     repaint: Trigger,
+    wake: Trigger,
     sounds: Signal<bool>,
     haptics: Signal<bool>,
     sprites: Vec<Signal<Option<Bitmap>>>,
     size: Cell<Size>,
     pointer: Cell<Option<u64>>,
     end_age: Cell<f64>,
-    sound_wait: Cell<f64>,
+    next_impact: Cell<f64>,
     players: usize,
 }
 impl<G: BoardGame> Ui<G> {
@@ -161,10 +164,11 @@ impl<G: BoardGame> Ui<G> {
                 e,
                 Feedback::Impact(_) | Feedback::Wall(_) | Feedback::Disc(_)
             ) {
-                if self.sound_wait.get() > 0.0 {
+                let now = day_core::frame::now_secs();
+                if now < self.next_impact.get() {
                     continue;
                 }
-                self.sound_wait.set(0.065);
+                self.next_impact.set(now + 0.065);
             }
             let (index, volume, cue) = match e {
                 Feedback::Flick(v) => (6, (0.22 + 0.6 * v) as f32, chrome::cues::LIGHT_BEAT),
@@ -215,6 +219,7 @@ impl<G: BoardGame> Ui<G> {
             }
         }
         self.repaint.notify();
+        self.wake.notify();
     }
 }
 pub fn page<G: BoardGame>(players: usize, config: Config) -> AnyPiece {
@@ -250,13 +255,14 @@ pub fn page_with_art<G: BoardGame>(
         overlay: Signal::new(initial),
         back: Cell::new(Overlay::None),
         repaint: Trigger::new(),
+        wake: Trigger::new(),
         sounds: Signal::new(settings.sounds),
         haptics: Signal::new(settings.vibrations),
         sprites,
         size: Cell::new(Size::ZERO),
         pointer: Cell::new(None),
         end_age: Cell::new(0.0),
-        sound_wait: Cell::new(0.0),
+        next_impact: Cell::new(0.0),
         players,
     });
     crate::autosave(ui.config.key, {
@@ -333,10 +339,16 @@ pub fn page_with_art<G: BoardGame>(
     let u = ui.clone();
     let t = ui.clone();
     let clock = crate::animation::clock(
-        move || u.overlay.get() == Overlay::None,
+        move || {
+            if u.overlay.get() != Overlay::None {
+                return false;
+            }
+            u.wake.track();
+            let game = u.game.borrow();
+            game.finished() || game.needs_frame()
+        },
         move |dt| {
             let delta = dt.as_secs_f64().min(0.1);
-            t.sound_wait.set((t.sound_wait.get() - delta).max(0.0));
             let events = t.game.borrow_mut().tick(delta);
             t.feedback(events);
             if t.game.borrow().finished() {

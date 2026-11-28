@@ -16,6 +16,7 @@ use model::{Game, Pick, SLOTS};
 use std::f64::consts::TAU;
 
 pub const SURFACE: Color = Color::hex(0x202637);
+const DEAL_IN: f64 = 0.18;
 const PAPER: Color = Color::hex(0xFFFCF5);
 
 struct Card {
@@ -84,7 +85,7 @@ fn draw_card(d: &mut Draw, game: &Game, sheet: &Bitmap, card: &Card, side: usize
     );
     circle(d, card.center, r, SURFACE);
     circle(d, card.center, r - border, PAPER);
-    let deal = (game.deal_age / 0.18).min(1.);
+    let deal = (game.deal_age / DEAL_IN).min(1.);
     for (i, &id) in game.cards[side].iter().enumerate() {
         let at = card.spot(i, twist(game, side));
         let correct = id == game.answer && game.reveal > 0.;
@@ -194,6 +195,12 @@ impl BoardGame for Game {
             status: score(0),
             detail: score(1),
         })
+    }
+    fn needs_frame(&self) -> bool {
+        self.humans == 1
+            || self.deal_age < DEAL_IN
+            || self.reveal > 0.0
+            || self.cooldown.iter().any(|&remaining| remaining > 0.0)
     }
     fn tick(&mut self, dt: f64) -> Vec<Feedback> {
         event(self.advance(dt))

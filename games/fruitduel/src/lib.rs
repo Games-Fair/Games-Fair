@@ -312,6 +312,10 @@ impl BoardGame for Game {
     fn status(&self) -> LocalizedText {
         gamekit::res::str::party_everyone_plays()
     }
+    fn needs_frame(&self) -> bool {
+        // Even untouched targets expire and are replaced during a live round.
+        !self.finished
+    }
     fn tick(&mut self, dt: f64) -> Vec<Feedback> {
         self.tick(dt)
     }

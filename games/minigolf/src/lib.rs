@@ -40,6 +40,14 @@ impl BoardGame for Game {
     fn finished(&self) -> bool {
         self.finished
     }
+    fn needs_frame(&self) -> bool {
+        self.moving
+            || self.delay > 0.0
+            || self.sink > 0.0
+            || (self.humans == 1 && self.turn == 1)
+            || !self.course().wind.is_empty()
+            || !self.course().rotating.is_empty()
+    }
     fn tick(&mut self, dt: f64) -> Vec<Feedback> {
         self.tick(dt)
     }

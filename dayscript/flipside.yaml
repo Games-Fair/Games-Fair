@@ -66,7 +66,7 @@ flow:
   - assert_text: { id: fs_white_score, text: "1" }
   - tap: { id: fs_resume }
   - pause: { secs: 1.8 }
-  - assert_text: { id: fs_status, key: fs_black_turn }
+  - assert_text: { id: fs_status, key: flipside::fs_black_turn }
   - assert_text: { id: fs_black_score, text: "3" }
   - assert_text: { id: fs_white_score, text: "3" }
   - screenshot: flipside-computer

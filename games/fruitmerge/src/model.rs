@@ -56,6 +56,10 @@ pub struct Game {
     pub swept: bool,
     pub bursts: Vec<Burst>,
     accumulator: f64,
+    // Recheck contacts after loading a saved board. An apex or a slow collision can look
+    // stationary for a single step, so require sustained rest before sleeping.
+    #[serde(skip)]
+    quiet_time: f64,
 }
 impl Game {
     pub fn new(seed: u64) -> Self {
@@ -76,6 +80,7 @@ impl Game {
             swept: false,
             bursts: vec![],
             accumulator: 0.0,
+            quiet_time: 0.0,
         };
         for i in 0..4 {
             g.next[i] = g.random(5);
@@ -147,6 +152,7 @@ impl Game {
         self.next[1] = self.next[2];
         self.next[2] = self.next[3];
         self.next[3] = self.random(5);
+        self.quiet_time = 0.0;
         self.delay = 0.4;
         self.aim = WIDTH * 0.5;
         self.held = false;
@@ -159,6 +165,7 @@ impl Game {
             self.next = s.next;
             self.seed = s.seed;
             self.finished = false;
+            self.quiet_time = 0.0;
             self.delay = 0.15;
             self.bursts.clear();
             self.held = false;
@@ -170,6 +177,7 @@ impl Game {
         if self.swept {
             return false;
         }
+        self.quiet_time = 0.0;
         self.swept = true;
         self.history.clear();
         for f in &self.fruits {
@@ -188,6 +196,9 @@ impl Game {
         self.finished = false;
         true
     }
+    pub fn pile_awake(&self) -> bool {
+        !self.fruits.is_empty() && self.quiet_time < 0.5
+    }
     pub fn tick(&mut self, dt: f64) -> Vec<Feedback> {
         let mut events = vec![];
         self.elapsed += dt;
@@ -196,7 +207,7 @@ impl Game {
             b.age += dt;
         }
         self.bursts.retain(|b| b.age < 0.5);
-        if self.finished {
+        if self.finished || !self.pile_awake() {
             return events;
         }
         self.accumulator += dt.min(0.1);
@@ -306,6 +317,15 @@ impl Game {
                 self.finished = true;
             }
         }
+        // Velocities are in board units/second. Include rim speed so a slowly rolling
+        // big fruit stays awake. Delay sleep until overflow and merge timers have run.
+        let quiet = self.fruits.iter().all(|f| {
+            f.age > 1.0
+                && f.overflow == 0.0
+                && f.merge_age > 0.15
+                && f.v.length() + f.radius() * f.spin.abs() < 1.0
+        });
+        self.quiet_time = if quiet { self.quiet_time + dt } else { 0.0 };
     }
 }
 #[cfg(test)]
@@ -347,6 +367,26 @@ mod tests {
         assert_eq!(g.fruits[0].kind, 1);
         assert_eq!(g.score, 1);
     }
+    #[test]
+    fn settled_fruit_sleeps_and_a_new_drop_wakes_the_pile() {
+        let mut g = Game::new(14);
+        assert!(!g.pile_awake());
+        g.tick(0.4); // Let the opening input delay expire.
+        assert!(g.drop());
+        for _ in 0..600 {
+            if !g.pile_awake() {
+                break;
+            }
+            g.tick(1.0 / 60.0);
+        }
+        assert!(!g.pile_awake());
+        assert!((g.fruits[0].p.y + g.fruits[0].radius() - FLOOR).abs() < 0.1);
+        assert!(g.drop());
+        assert!(g.pile_awake());
+        assert!(g.undo());
+        assert!(g.pile_awake());
+    }
+
     #[test]
     fn drop_cooldown_and_stable_pile() {
         let mut g = Game::new(14);

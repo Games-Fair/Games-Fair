@@ -5,6 +5,7 @@ name: frame-sync
 description: Animations wake after idle, survive pause/resume, and release closed covers.
 flow:
   - wait_for: { id: home }
+  - tap: { id: home_players_2, if_present: true }
   - navigate: { route: flipside }
   - pause: { secs: 0.4 }
   - nav_back: {}
@@ -12,8 +13,8 @@ flow:
   - navigate: { route: flipside }
   - tap: { id: fs_pause }
   - tap: { id: fs_new_game }
-  - select: { id: fs_mode, index: 1 }
-  - tap: { id: fs_start }
+  - select: { id: fs_mode, index: 1, if_present: true }
+  - tap: { id: fs_start, if_present: true }
   - pause: { secs: 1.0 }
   - key: { id: fs_board, key: Enter }
   - pause: { secs: 1.0 }
@@ -26,6 +27,7 @@ flow:
   - assert_text: { id: fs_white_score, text: "3" }
   - nav_back: {}
   - pause: { secs: 0.4 }
+  - tap: { id: home_players_1, if_present: true }
   - navigate: { route: pipes }
   - pause: { secs: 0.4 }
   - nav_back: {}
@@ -62,13 +64,13 @@ flow:
   - key: { id: mt_board, key: Enter }
   - key: { id: mt_board, key: ArrowRight }
   - key: { id: mt_board, key: Enter }
-  - assert_text: { id: mt_status, key: mt_swap_hint, timeout_secs: 10 }
+  - assert_text: { id: mt_status, key: matchthree::mt_swap_hint, timeout_secs: 10 }
   - pause: { secs: 1.0 }
   - key: { id: mt_board, key: Home }
   - key: { id: mt_board, key: Enter }
   - key: { id: mt_board, key: ArrowRight }
   - key: { id: mt_board, key: Enter }
-  - assert_text: { id: mt_status, key: mt_swap_hint, timeout_secs: 10 }
+  - assert_text: { id: mt_status, key: matchthree::mt_swap_hint, timeout_secs: 10 }
   - assert_text: { id: mt_moves, text: "22" }
   - tap: { id: mt_pause }
   - pause: { secs: 0.5 }

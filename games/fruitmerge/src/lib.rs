@@ -116,6 +116,9 @@ impl BoardGame for Game {
     fn finished(&self) -> bool {
         self.finished
     }
+    fn needs_frame(&self) -> bool {
+        self.delay > 0.0 || !self.bursts.is_empty() || self.pile_awake()
+    }
     fn tick(&mut self, dt: f64) -> Vec<Feedback> {
         let best = self.best;
         let events = self.tick(dt);

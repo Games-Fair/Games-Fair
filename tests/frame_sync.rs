@@ -6,7 +6,7 @@
 use day::prelude::*;
 use day::reactive::flush_sync;
 use day_mock::MockToolkit;
-use day_spec::{Event, FrameCallback, FrameStamp, KeyEvent, Modifiers};
+use day_spec::{Event, FrameCallback, FrameStamp, KeyEvent, Modifiers, Touch, TouchPhase};
 use std::{
     cell::{Cell, RefCell},
     collections::VecDeque,
@@ -87,6 +87,19 @@ struct SavedPreferences {
 impl SavedPreferences {
     fn new(selected: Signal<usize>) -> Self {
         let keys = [
+            "buttonsoccer.v2",
+            "buttonsoccer.settings",
+            "minigolf.v2",
+            "minigolf.settings",
+            "fruitmerge.v2",
+            "fruitmerge.settings",
+            "fruitmerge.best",
+            "fruitduel.v2",
+            "fruitduel.settings",
+            "samething.v1",
+            "samething.settings",
+            "dotsboxes.v1",
+            "dotsboxes.settings",
             "pipes.v1",
             "pipes.settings",
             "pipes.records",
@@ -150,6 +163,19 @@ fn real_boards_sleep_wake_and_cancel_on_cover_disposal() {
             when(move || selected.get() == 4, matchthree::matchthree_page),
             when(move || selected.get() == 5, blockblast::blockblast_page),
             when(move || selected.get() == 6, solitaire::solitaire_page),
+            when(move || selected.get() == 7, || dotsboxes::dotsboxes_page(2)),
+            when(move || selected.get() == 8, || dotsboxes::dotsboxes_page(1)),
+            when(
+                move || selected.get() == 9,
+                || buttonsoccer::buttonsoccer_page(2),
+            ),
+            when(move || selected.get() == 10, || minigolf::minigolf_page(2)),
+            when(move || selected.get() == 11, fruitmerge::fruitmerge_page),
+            when(
+                move || selected.get() == 12,
+                || fruitduel::fruitduel_page(2),
+            ),
+            when(move || selected.get() == 13, || samething::page(2)),
         ))
         .any()
     });
@@ -167,6 +193,85 @@ fn real_boards_sleep_wake_and_cancel_on_cover_disposal() {
         flush_sync();
         frames.idle();
     };
+
+    // Exercise the actual canvas touch handler with the mock window's board dimensions.
+    let place_edge = |horizontal: bool, x: usize, y: usize| {
+        let size = day_core::with_tree(|t| {
+            let board = t.find_by_id("dotsboxes_board").unwrap();
+            t.node_frame(board).unwrap().size
+        });
+        let side = (size.width * 0.9).min(size.height - 120.0);
+        assert!(side > 0.0);
+        let p = Point::new(
+            (size.width - side) / 2.0
+                + (x as f64 + if horizontal { 0.5 } else { 0.0 }) * side / 5.0,
+            (size.height - side) / 2.0
+                + (y as f64 + if horizontal { 0.0 } else { 0.5 }) * side / 5.0,
+        );
+        let contact = |phase| Touch::new(1, phase, p);
+        emit(
+            "dotsboxes_board",
+            Event::Touches(vec![contact(TouchPhase::Began), contact(TouchPhase::Ended)]),
+        );
+    };
+    open(7, "dotsboxes_help_done");
+    for e in 0..60 {
+        if e < 30 {
+            place_edge(true, e % 5, e / 5);
+        } else {
+            place_edge(false, (e - 30) % 6, (e - 30) / 6);
+        }
+        frames.awake();
+        if e == 0 {
+            tap("dotsboxes_pause");
+            frames.idle();
+            tap("board_resume");
+            frames.awake();
+        }
+        frames.advance(0.8);
+        if e == 59 {
+            frames.awake(); // The winning move still owes the players their result sheet.
+            frames.advance(1.0);
+            assert!(day_core::with_tree(|t| t
+                .find_by_id("board_new_game")
+                .is_some()));
+        }
+        frames.idle();
+    }
+    close();
+
+    selected.set(8); // A different player count starts a fresh board.
+    flush_sync();
+    frames.advance(1.0);
+    frames.idle();
+    place_edge(true, 0, 0);
+    frames.advance(0.8);
+    frames.awake(); // The computer replied after its delay and its edge is still animating.
+    frames.advance(1.0);
+    frames.idle();
+    place_edge(false, 5, 4);
+    frames.awake();
+    close(); // An in-flight board and pending AI reply release their native request.
+
+    for (game, help) in [
+        (9, "buttonsoccer_help_done"),
+        (10, "minigolf_help_done"),
+        (11, "fruitmerge_help_done"),
+        (13, "samething_help_done"),
+    ] {
+        open(game, help);
+        close();
+    }
+    selected.set(12);
+    flush_sync();
+    tap("fruitduel_help_done");
+    frames.advance(4.0);
+    frames.awake(); // Fruit Duel replaces its targets even if no player swings.
+    tap("fruitduel_pause");
+    frames.idle();
+    tap("board_resume");
+    frames.awake();
+    close();
 
     open(1, "pp_help_done");
     for _ in 0..2 {

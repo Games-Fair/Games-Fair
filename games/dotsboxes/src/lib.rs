@@ -7,6 +7,7 @@ use day_spec::TouchPhase;
 use gamekit::board_game::{self as host, BoardGame, Feedback, circle, line, text};
 use model::Game;
 pub const SURFACE: Color = Color::hex(0xFF5F57);
+const BOX_POP: f64 = 0.22;
 const COLORS: [Color; 4] = [
     Color::hex(0xFF5F57),
     Color::hex(0x00C2F0),
@@ -50,6 +51,11 @@ impl BoardGame for Game {
     }
     fn finished(&self) -> bool {
         self.finished
+    }
+    fn needs_frame(&self) -> bool {
+        self.delay > 0.0
+            || (self.last.is_some() && self.pulse < BOX_POP)
+            || (self.humans == 1 && self.turn == 1)
     }
     fn tick(&mut self, dt: f64) -> Vec<Feedback> {
         self.delay = (self.delay - dt).max(0.0);
@@ -111,7 +117,7 @@ impl BoardGame for Game {
             if self.boxes[b] >= 0 {
                 let color = COLORS[self.boxes[b] as usize];
                 let pop = if self.last.is_some_and(|e| Game::boundaries(b).contains(&e)) {
-                    (self.pulse / 0.22).min(1.0)
+                    (self.pulse / BOX_POP).min(1.0)
                 } else {
                     1.0
                 };
