@@ -65,11 +65,11 @@ Native iOS, Android, and HarmonyOS show **Players: 1 2 3 4**. Web checks the too
 touch-capability probe after launch, so a narrow desktop window does not become a mobile device.
 The count means human players: 1 includes solo games and games with AI; 2 includes two-player
 and larger games; 3 and 4 include Memory, Whack-a-Mole, Snakes, Paint Fight, and group Charades.
-Tic-Tac-Toe, Pool, and Flipside support at most two. Changing the filter fades/scales changed tiles
+Chess, Tic-Tac-Toe, Pool, Flipside, and Same Thing support at most two. Changing the filter fades/scales changed tiles
 in and out, respecting reduced motion. Launch and New Game use the catalog count directly.
 Saved rounds resume only when their human count matches the current selection.
 Desktop tiles and incoming game links use the same availability rule. Charades, Impostor, Fruit
-Duel, Paint Fight, Whack-a-Mole, Snakes, and Basketball Hoops require the mobile profile.
+Duel, Same Thing, Paint Fight, Whack-a-Mole, Snakes, and Basketball Hoops require the mobile profile.
 
 ## Crate structure
 

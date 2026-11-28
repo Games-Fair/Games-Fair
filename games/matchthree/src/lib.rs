@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 //! Match Three: six levels of shape matching with native vector artwork and animated cascades.
-use day_localization_ui::{LocalizedText, tr};
+day_localization_ui::locales!();
+
+use day_localization_ui::LocalizedText;
 use day_pieces::prelude::*;
 use day_spec::Key;
 use gamekit::chrome::{self, Feedback, Help, cues};
@@ -791,14 +793,16 @@ pub fn matchthree_page() -> AnyPiece {
         ui.push(Overlay::Help);
     }
     let u = ui.clone();
-    let header = chrome::game_header(tr("nav_matchthree"), id!(mt_pause), move || {
-        u.show(Overlay::Pause)
-    });
+    let header = chrome::game_header(
+        crate::res::str::nav_matchthree(),
+        id!(mt_pause),
+        move || u.show(Overlay::Pause),
+    );
     let mut stats = vec![];
     for (key, id, kind, color) in [
-        ("gk_score", id!(mt_score), 0, ACCENT),
-        ("mt_moves", id!(mt_moves), 1, Color::WHITE),
-        ("mt_goals", id!(mt_goal), 2, MINT),
+        (gamekit::res::str::gk_score(), id!(mt_score), 0, ACCENT),
+        (crate::res::str::mt_moves(), id!(mt_moves), 1, Color::WHITE),
+        (crate::res::str::mt_goals(), id!(mt_goal), 2, MINT),
     ] {
         let u = ui.clone();
         // The moves count carries its urgency: amber, then red and throbbing (`moves_color`).
@@ -808,7 +812,7 @@ pub fn matchthree_page() -> AnyPiece {
             if kind == 1 { tint.moves_color() } else { color }
         };
         let stat = chrome::info_stat(
-            tr(key),
+            key,
             move || {
                 u.repaint.track();
                 let s = u.save.borrow();
@@ -861,7 +865,7 @@ pub fn matchthree_page() -> AnyPiece {
             format!(
                 "{:02}  /  {}",
                 g.level + 1,
-                tr(STAGES[g.level].name).format()
+                (STAGES[g.level].name)().format()
             )
         })
         .font(Font::Subheadline)
@@ -880,18 +884,18 @@ pub fn matchthree_page() -> AnyPiece {
             s.repaint.track();
             if let Some(f) = s.frames.borrow().front() {
                 if f.phase == Phase::Shuffle {
-                    return tr("mt_shuffling").format();
+                    return crate::res::str::mt_shuffling().format();
                 }
                 if f.chain > 1 {
-                    return tr("mt_cascade").arg("n", f.chain as f64).format();
+                    return crate::res::str::mt_cascade(f.chain as f64).format();
                 }
-                return tr("mt_matching").format();
+                return crate::res::str::mt_matching().format();
             }
             let moves = s.save.borrow().game.moves;
             if urgency(moves) == Urgency::Low {
-                return tr("mt_moves_low").arg("n", moves as f64).format();
+                return crate::res::str::mt_moves_low(moves as f64).format();
             }
-            tr("mt_swap_hint").format()
+            crate::res::str::mt_swap_hint().format()
         })
         .font(Font::Caption)
         .color({
@@ -908,8 +912,10 @@ pub fn matchthree_page() -> AnyPiece {
         })
         .id(id!(mt_status)),
         row((
-            footer_button(tr("mt_hint"), id!(mt_hint), move || h.hint()),
-            footer_button(tr("mt_levels"), id!(mt_map), move || m.push(Overlay::Map)),
+            footer_button(crate::res::str::mt_hint(), id!(mt_hint), move || h.hint()),
+            footer_button(crate::res::str::mt_levels(), id!(mt_map), move || {
+                m.push(Overlay::Map)
+            }),
         ))
         .spacing(Space::XL),
     ))
@@ -944,29 +950,26 @@ fn still_needed(g: &Game) -> (String, Color) {
         .iter()
         .filter(|x| !x.done())
         .map(|x| {
-            tr(match x.kind {
-                GoalKind::Score => "mt_need_points",
-                GoalKind::Collect => "mt_need_circles",
-                GoalKind::Frost => "mt_need_layers",
-            })
-            .arg("n", x.left() as f64)
+            match x.kind {
+                GoalKind::Score => crate::res::str::mt_need_points(x.left() as f64),
+                GoalKind::Collect => crate::res::str::mt_need_circles(x.left() as f64),
+                GoalKind::Frost => crate::res::str::mt_need_layers(x.left() as f64),
+            }
             .format()
         })
         .collect();
     if missing.is_empty() {
-        return (tr("mt_goals_complete").format(), MINT);
+        return (crate::res::str::mt_goals_complete().format(), MINT);
     }
     let list = missing.join(", ");
     if goals[0].done() {
         (
-            tr("mt_score_not_enough")
-                .arg("list", list.as_str())
-                .format(),
+            crate::res::str::mt_score_not_enough(list.as_str()).format(),
             AMBER,
         )
     } else {
         (
-            tr("mt_still_needed").arg("list", list.as_str()).format(),
+            crate::res::str::mt_still_needed(list.as_str()).format(),
             Color::hex(0xD4C8E9),
         )
     }
@@ -1044,11 +1047,11 @@ fn goal_row(ui: Rc<Ui>, slot: usize, row_id: fn(usize) -> ElementId) -> AnyPiece
     .frame(22.0, 22.0);
     let name = label(move || {
         let key = match name_goal().map(|g| g.kind) {
-            Some(GoalKind::Collect) => "mt_goal_collect_name",
-            Some(GoalKind::Frost) => "mt_goal_frost_name",
-            _ => "mt_goal_score_name",
+            Some(GoalKind::Collect) => crate::res::str::mt_goal_collect_name(),
+            Some(GoalKind::Frost) => crate::res::str::mt_goal_frost_name(),
+            _ => crate::res::str::mt_goal_score_name(),
         };
-        tr(key).format()
+        key.format()
     })
     .font(Font::Caption)
     .bold()
@@ -1094,10 +1097,11 @@ fn goal_row(ui: Rc<Ui>, slot: usize, row_id: fn(usize) -> ElementId) -> AnyPiece
         let Some(goal) = count_goal() else {
             return String::new();
         };
-        tr("mt_goal_count")
-            .arg("have", goal.have as f64)
-            .arg("need", goal.need as f64)
-            .format()
+        crate::res::str::mt_goal_count(crate::res::str::MtGoalCount {
+            have: goal.have as f64,
+            need: goal.need as f64,
+        })
+        .format()
     })
     .font(Font::Caption)
     .bold()
@@ -1158,7 +1162,7 @@ fn board(ui: Rc<Ui>) -> AnyPiece {
     .on_pan(move |p| s.swipe(p))
     .on_key(move |e| k.key(e.key))
     .focused(ui.focus)
-    .a11y(|a| a.label(tr("mt_board_a11y")))
+    .a11y(|a| a.label(crate::res::str::mt_board_a11y()))
     .id(id!(mt_board))
     .grow(Dimension::Both)
     .any()
@@ -1540,15 +1544,15 @@ fn menu_button(
 fn card(ui: Rc<Ui>, kind: Overlay) -> AnyPiece {
     if kind == Overlay::Help {
         return chrome::instructions_card(
-            tr("nav_matchthree"),
+            crate::res::str::nav_matchthree(),
             vec![
-                Help::Para(tr("mt_help_swap")),
-                Help::Heading(tr("mt_help_special_title")),
-                Help::Para(tr("mt_help_special")),
-                Help::Para(tr("mt_help_combo")),
-                Help::Heading(tr("mt_levels")),
-                Help::Para(tr("mt_help_goals")),
-                Help::Para(tr("mt_help_keys")),
+                Help::Para(crate::res::str::mt_help_swap()),
+                Help::Heading(crate::res::str::mt_help_special_title()),
+                Help::Para(crate::res::str::mt_help_special()),
+                Help::Para(crate::res::str::mt_help_combo()),
+                Help::Heading(crate::res::str::mt_levels()),
+                Help::Para(crate::res::str::mt_help_goals()),
+                Help::Para(crate::res::str::mt_help_keys()),
             ],
             id!(mt_help_done),
             move || ui.show(ui.back.get()),
@@ -1557,24 +1561,31 @@ fn card(ui: Rc<Ui>, kind: Overlay) -> AnyPiece {
         .any();
     }
     let mut items = vec![];
-    let nav = |key: &'static str, id: ElementId, o: Overlay| {
+    let nav = |title: day_localization_ui::LocalizedText, id: ElementId, o: Overlay| {
         let u = ui.clone();
-        menu_button(tr(key), chrome::INDIGO, id, move || u.push(o))
+        menu_button(title, chrome::INDIGO, id, move || u.push(o))
     };
     match kind {
         Overlay::Pause => {
-            items.push(chrome::card_title(tr("nav_matchthree"), ACCENT));
+            items.push(chrome::card_title(
+                crate::res::str::nav_matchthree(),
+                ACCENT,
+            ));
             let u = ui.clone();
             items.push(menu_button(
-                tr("gk_resume"),
+                gamekit::res::str::gk_resume(),
                 chrome::GREEN,
                 id!(mt_resume),
                 move || u.show(Overlay::None),
             ));
-            items.push(nav("mt_levels", id!(mt_levels), Overlay::Map));
+            items.push(nav(
+                crate::res::str::mt_levels(),
+                id!(mt_levels),
+                Overlay::Map,
+            ));
             let u = ui.clone();
             items.push(menu_button(
-                tr("mt_retry"),
+                crate::res::str::mt_retry(),
                 chrome::AMBER,
                 id!(mt_restart),
                 move || {
@@ -1582,19 +1593,27 @@ fn card(ui: Rc<Ui>, kind: Overlay) -> AnyPiece {
                     u.start(level);
                 },
             ));
-            items.push(nav("gk_settings", id!(mt_settings), Overlay::Settings));
-            items.push(nav("gk_instructions", id!(mt_instructions), Overlay::Help));
+            items.push(nav(
+                gamekit::res::str::gk_settings(),
+                id!(mt_settings),
+                Overlay::Settings,
+            ));
+            items.push(nav(
+                gamekit::res::str::gk_instructions(),
+                id!(mt_instructions),
+                Overlay::Help,
+            ));
             items.push(menu_button(
-                tr("gk_close"),
+                gamekit::res::str::gk_close(),
                 chrome::RED,
                 id!(mt_close),
                 gamekit::close,
             ));
         }
         Overlay::Map => {
-            items.push(chrome::card_title(tr("mt_levels"), ACCENT));
+            items.push(chrome::card_title(crate::res::str::mt_levels(), ACCENT));
             items.push(
-                label(tr("mt_map_intro"))
+                label(crate::res::str::mt_map_intro())
                     .font(Font::Caption)
                     .color(chrome::TEXT_DIM)
                     .any(),
@@ -1604,7 +1623,7 @@ fn card(ui: Rc<Ui>, kind: Overlay) -> AnyPiece {
                 let unlocked = s.unlocked(i);
                 let stars = s.stars[i];
                 drop(s);
-                let title = format!("{:02}  {}", i + 1, tr(stage.name).format());
+                let title = format!("{:02}  {}", i + 1, (stage.name)().format());
                 let detail = if unlocked {
                     if stars == 0 {
                         "◇  ◇  ◇".into()
@@ -1612,7 +1631,7 @@ fn card(ui: Rc<Ui>, kind: Overlay) -> AnyPiece {
                         "★".repeat(stars as usize)
                     }
                 } else {
-                    tr("mt_locked").format()
+                    crate::res::str::mt_locked().format()
                 };
                 let u = ui.clone();
                 items.push(
@@ -1640,7 +1659,7 @@ fn card(ui: Rc<Ui>, kind: Overlay) -> AnyPiece {
                     }))
                     .corner_radius(12.0)
                     .on_tap(move || u.start(i))
-                    .a11y(move |a| a.label(tr(stage.name)).role(Role::Button))
+                    .a11y(move |a| a.label((stage.name)()).role(Role::Button))
                     .id(id!(mt_stage, i + 1))
                     .grow(Dimension::Width)
                     .max_width(260.0)
@@ -1649,36 +1668,39 @@ fn card(ui: Rc<Ui>, kind: Overlay) -> AnyPiece {
             }
             let u = ui.clone();
             items.push(menu_button(
-                tr("gk_done"),
+                gamekit::res::str::gk_done(),
                 chrome::GREEN,
                 id!(mt_map_done),
                 move || u.show(u.back.get()),
             ));
         }
         Overlay::Settings => {
-            items.push(chrome::card_title(tr("gk_settings"), Color::WHITE));
+            items.push(chrome::card_title(
+                gamekit::res::str::gk_settings(),
+                Color::WHITE,
+            ));
             items.push(chrome::setting_row(
-                tr("gk_sounds"),
+                gamekit::res::str::gk_sounds(),
                 toggle(ui.sounds).id(id!(mt_sounds)).any(),
             ));
             items.push(chrome::setting_row(
-                tr("gk_vibrations"),
+                gamekit::res::str::gk_vibrations(),
                 toggle(ui.vibrations).id(id!(mt_vibrations)).any(),
             ));
             items.push(chrome::setting_row(
-                tr("mt_reduced"),
+                crate::res::str::mt_reduced(),
                 toggle(ui.reduced).id(id!(mt_reduced)).any(),
             ));
             items.push(chrome::setting_row(
-                tr("mt_theme"),
-                picker(ui.theme, THEMES.map(|t| (t, tr(t.style().name))))
+                crate::res::str::mt_theme(),
+                picker(ui.theme, THEMES.map(|t| (t, (t.style().name)())))
                     .menu()
                     .id(id!(mt_theme))
                     .any(),
             ));
             let u = ui.clone();
             items.push(menu_button(
-                tr("gk_done"),
+                gamekit::res::str::gk_done(),
                 chrome::GREEN,
                 id!(mt_settings_done),
                 move || u.show(u.back.get()),
@@ -1691,15 +1713,15 @@ fn card(ui: Rc<Ui>, kind: Overlay) -> AnyPiece {
             let level = g.level;
             let stars = g.stars();
             items.push(chrome::card_title(
-                tr(if won {
+                if won {
                     if level == LEVELS - 1 {
-                        "mt_complete"
+                        crate::res::str::mt_complete()
                     } else {
-                        "mt_win"
+                        crate::res::str::mt_win()
                     }
                 } else {
-                    "mt_out"
-                }),
+                    crate::res::str::mt_out()
+                },
                 if won { ACCENT } else { Color::WHITE },
             ));
             if won {
@@ -1717,22 +1739,22 @@ fn card(ui: Rc<Ui>, kind: Overlay) -> AnyPiece {
                 .any(),
             );
             items.push(chrome::stat(
-                tr("gk_score"),
+                gamekit::res::str::gk_score(),
                 g.score.to_string(),
                 Font::LargeTitle,
                 MINT,
                 id!(mt_final_score),
             ));
             items.push(
-                label(tr(if won {
+                label(if won {
                     if level == LEVELS - 1 {
-                        "mt_complete_detail"
+                        crate::res::str::mt_complete_detail()
                     } else {
-                        "mt_win_detail"
+                        crate::res::str::mt_win_detail()
                     }
                 } else {
-                    "mt_retry_detail"
-                }))
+                    crate::res::str::mt_retry_detail()
+                })
                 .color(chrome::TEXT_DIM)
                 .align(TextAlign::Center)
                 .any(),
@@ -1744,7 +1766,7 @@ fn card(ui: Rc<Ui>, kind: Overlay) -> AnyPiece {
             if won && level + 1 < LEVELS {
                 let u = ui.clone();
                 items.push(menu_button(
-                    tr("mt_next"),
+                    crate::res::str::mt_next(),
                     chrome::GREEN,
                     id!(mt_next),
                     move || u.start(level + 1),
@@ -1752,12 +1774,16 @@ fn card(ui: Rc<Ui>, kind: Overlay) -> AnyPiece {
             }
             let u = ui.clone();
             items.push(menu_button(
-                tr("mt_retry"),
+                crate::res::str::mt_retry(),
                 chrome::INDIGO,
                 id!(mt_play_again),
                 move || u.start(level),
             ));
-            items.push(nav("mt_levels", id!(mt_result_map), Overlay::Map));
+            items.push(nav(
+                crate::res::str::mt_levels(),
+                id!(mt_result_map),
+                Overlay::Map,
+            ));
         }
         _ => {}
     }

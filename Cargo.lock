@@ -132,6 +132,7 @@ checksum = "ac07cdecf99051d9a5238b80f35af32cdeba5b336e55d957b318b50137e18da5"
 name = "basketball"
 version = "3.0.3"
 dependencies = [
+ "day-build",
  "day-core",
  "day-geometry",
  "day-localization-ui",
@@ -172,6 +173,7 @@ dependencies = [
 name = "blockblast"
 version = "3.0.3"
 dependencies = [
+ "day-build",
  "day-core",
  "day-geometry",
  "day-localization-ui",
@@ -187,6 +189,7 @@ dependencies = [
 name = "breakout"
 version = "3.0.3"
 dependencies = [
+ "day-build",
  "day-core",
  "day-localization-ui",
  "day-part-haptics",
@@ -202,6 +205,7 @@ dependencies = [
 name = "buttonsoccer"
 version = "3.0.3"
 dependencies = [
+ "day-build",
  "day-core",
  "day-geometry",
  "day-localization-ui",
@@ -289,6 +293,7 @@ checksum = "4e7648175b45a9a48536d676f68d918270699102aa8dab5496df06904c914600"
 name = "charades"
 version = "3.0.3"
 dependencies = [
+ "day-build",
  "day-core",
  "day-geometry",
  "day-localization-ui",
@@ -1142,6 +1147,7 @@ dependencies = [
 name = "dotsboxes"
 version = "3.0.3"
 dependencies = [
+ "day-build",
  "day-core",
  "day-geometry",
  "day-localization-ui",
@@ -1204,6 +1210,7 @@ dependencies = [
  "chasolver",
  "chess",
  "cozy-chess",
+ "day-build",
  "day-core",
  "day-localization-ui",
  "day-pieces",
@@ -1267,6 +1274,7 @@ dependencies = [
 name = "flipside"
 version = "3.0.3"
 dependencies = [
+ "day-build",
  "day-core",
  "day-geometry",
  "day-localization-ui",
@@ -1274,7 +1282,6 @@ dependencies = [
  "day-pieces",
  "day-reactive",
  "day-spec",
- "game-resources",
  "gamekit",
  "serde",
  "serde_json",
@@ -1334,6 +1341,7 @@ dependencies = [
 name = "fruitduel"
 version = "3.0.3"
 dependencies = [
+ "day-build",
  "day-core",
  "day-geometry",
  "day-localization-ui",
@@ -1350,6 +1358,7 @@ dependencies = [
 name = "fruitmerge"
 version = "3.0.3"
 dependencies = [
+ "day-build",
  "day-core",
  "day-geometry",
  "day-localization-ui",
@@ -1462,6 +1471,7 @@ dependencies = [
 name = "gamekit"
 version = "3.0.3"
 dependencies = [
+ "day-build",
  "day-core",
  "day-geometry",
  "day-localization-ui",
@@ -1472,7 +1482,6 @@ dependencies = [
  "day-pieces",
  "day-reactive",
  "day-spec",
- "game-resources",
  "getrandom",
  "resvg",
  "serde",
@@ -1511,6 +1520,7 @@ dependencies = [
  "paintfight",
  "pipes",
  "pool",
+ "samething",
  "serde_json",
  "sirtet",
  "snakes",
@@ -2166,6 +2176,7 @@ checksum = "65b27460c2c92b037f3f94c538ed9a3342f3fdf923606781629ccb35f82d042a"
 name = "impostor"
 version = "3.0.3"
 dependencies = [
+ "day-build",
  "day-core",
  "day-geometry",
  "day-localization-ui",
@@ -2389,6 +2400,7 @@ checksum = "5d15f86d12da44cd8d4ec3c73984537eb7f4cadcb9776a575a0a8a05ca11005c"
 name = "matchthree"
 version = "3.0.3"
 dependencies = [
+ "day-build",
  "day-localization-ui",
  "day-part-haptics",
  "day-pieces",
@@ -2436,6 +2448,7 @@ dependencies = [
 name = "memory"
 version = "3.0.3"
 dependencies = [
+ "day-build",
  "day-core",
  "day-geometry",
  "day-localization-ui",
@@ -2452,6 +2465,7 @@ dependencies = [
 name = "mines"
 version = "3.0.3"
 dependencies = [
+ "day-build",
  "day-core",
  "day-geometry",
  "day-localization-ui",
@@ -2467,6 +2481,7 @@ dependencies = [
 name = "minigolf"
 version = "3.0.3"
 dependencies = [
+ "day-build",
  "day-core",
  "day-geometry",
  "day-localization-ui",
@@ -2503,6 +2518,7 @@ dependencies = [
 name = "moles"
 version = "3.0.3"
 dependencies = [
+ "day-build",
  "day-core",
  "day-geometry",
  "day-localization-ui",
@@ -3175,6 +3191,7 @@ dependencies = [
 name = "paintfight"
 version = "3.0.3"
 dependencies = [
+ "day-build",
  "day-core",
  "day-geometry",
  "day-localization-ui",
@@ -3257,6 +3274,7 @@ checksum = "c938015719552d665fd0553b90d96cd7ff58e83e4c061ca99e6bb78865a72752"
 name = "pipes"
 version = "3.0.3"
 dependencies = [
+ "day-build",
  "day-localization-ui",
  "day-pieces",
  "day-spec",
@@ -3297,6 +3315,7 @@ dependencies = [
 name = "pool"
 version = "3.0.3"
 dependencies = [
+ "day-build",
  "day-core",
  "day-geometry",
  "day-localization-ui",
@@ -3499,6 +3518,21 @@ dependencies = [
 ]
 
 [[package]]
+name = "samething"
+version = "3.0.3"
+dependencies = [
+ "day-build",
+ "day-core",
+ "day-localization-ui",
+ "day-pieces",
+ "day-spec",
+ "game-resources",
+ "gamekit",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "self_cell"
 version = "1.3.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3633,6 +3667,7 @@ checksum = "33f4fe9184a62d842c9ef383018f3306d8ba224fd9d836f56d7288308847c256"
 name = "sirtet"
 version = "3.0.3"
 dependencies = [
+ "day-build",
  "day-core",
  "day-localization-ui",
  "day-pieces",
@@ -3667,6 +3702,7 @@ checksum = "3244542535d5de959d90ec55d1b5ff0fd2bb7b1310223907d5f11932847f7b59"
 name = "snakes"
 version = "3.0.3"
 dependencies = [
+ "day-build",
  "day-core",
  "day-geometry",
  "day-localization-ui",
@@ -3683,6 +3719,7 @@ dependencies = [
 name = "solitaire"
 version = "3.0.3"
 dependencies = [
+ "day-build",
  "day-core",
  "day-geometry",
  "day-localization-ui",
@@ -3713,6 +3750,7 @@ dependencies = [
 name = "sudoku"
 version = "3.0.3"
 dependencies = [
+ "day-build",
  "day-core",
  "day-localization-ui",
  "day-pieces",
@@ -3845,6 +3883,7 @@ dependencies = [
 name = "tictactoe"
 version = "3.0.3"
 dependencies = [
+ "day-build",
  "day-core",
  "day-geometry",
  "day-localization-ui",
@@ -3949,6 +3988,7 @@ checksum = "009dbb7700f11c55ef83aebbe4c0e9cf1f1ac0844bd8d6f00dc38f302026e13a"
 name = "twentyfortyeight"
 version = "3.0.3"
 dependencies = [
+ "day-build",
  "day-core",
  "day-localization-ui",
  "day-pieces",

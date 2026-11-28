@@ -48,6 +48,7 @@ day-core = "0.*"
 fair-chess = { path = "games/chess" }
 tictactoe = { path = "games/tictactoe" }
 memory = { path = "games/memory" }
+samething = { path = "games/samething" }
 moles = { path = "games/moles" }
 snakes = { path = "games/snakes" }
 paintfight = { path = "games/paintfight" }
@@ -124,6 +125,7 @@ members = [
     "games/chess",
     "games/tictactoe",
     "games/memory",
+    "games/samething",
     "games/moles",
     "games/snakes",
     "games/paintfight",

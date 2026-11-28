@@ -58,7 +58,7 @@ for attempt in range(5):
 open_game('minigolf',2);x,y,w,h=bounds('minigolf_board');w/=density;h/=density;k=min(w/9.75,h/21.2)
 drive(shot('minigolf_board',[w/2,h/2+5*k],[w/2,h/2+8*k])+[wait(2),{'screenshot':'minigolf-native-scored'}]);g=state('minigolf');assert g['scores'][0]==1 and g['turn']==1,g;assert len(g['courses'])==9 and any(c['polygons']for c in g['courses']);print('Mini Golf scored; nine courses loaded',flush=True)
 leave_game()
-open_game('dotsboxes',2);x,y,w,h=bounds('dotsboxes_board');w/=density;h/=density;side=min(w*.866,h-200);ox=(w-side)/2;oy=(h-side)/2;c=side/5
+open_game('dotsboxes',2);x,y,w,h=bounds('dotsboxes_board');w/=density;h/=density;side=min(w*.90,max(0,h-120));ox=(w-side)/2;oy=(h-side)/2;c=side/5
 for a in [[ox+c/2,oy],[ox,oy+c/2],[ox+c/2,oy+c],[ox+c,oy+c/2]]:drive(shot('dotsboxes_board',a,a)+[wait(1.5)])
 g=state('dotsboxes');assert sum(g['scores'])==1 and g['turn']==1,g;print('Dots and Boxes captured a box and retained turn',flush=True)
 leave_game()

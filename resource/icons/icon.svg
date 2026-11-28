@@ -1,4 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <!-- SPDX-License-Identifier: CC-BY-SA-4.0 -->
   <!-- The app-icon master for the `appfair` flavor (https://daybrite.dev/docs/icons): the icon
        Fair Games already ships on the App Store and Google Play, drawn as vector so `day icon
        build` can render every size and the Android adaptive and themed layers from it. The grid,

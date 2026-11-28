@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
+day_localization_ui::locales!();
+
 mod model;
 use day_pieces::prelude::*;
 use day_spec::TouchPhase;
-use game_resources::res;
 use gamekit::{
     board_game::{self as host, BoardGame, Feedback, circle, line, text},
     multiplayer::Vec2,
@@ -21,9 +22,10 @@ fn scale(s: Size) -> f64 {
 impl BoardGame for Game {
     fn new(p: usize, s: u64) -> Self {
         let mut g = Self::new(p, s);
-        g.formations = day_spec::resource(res::assets::buttonsoccer::formations_json)
-            .and_then(|r| serde_json::from_slice(r.as_slice()).ok())
-            .unwrap_or_default();
+        g.formations =
+            day_spec::resource(game_resources::res::assets::buttonsoccer::formations_json)
+                .and_then(|r| serde_json::from_slice(r.as_slice()).ok())
+                .unwrap_or_default();
         g.formation = (s as usize) % g.formations.len().max(1);
         g.reset();
         g.reset_progress = 1.0;
@@ -326,14 +328,14 @@ impl BoardGame for Game {
             );
             text(
                 d,
-                &res::str::party_player((scorer + 1) as f64).format(),
+                &gamekit::res::str::party_player((scorer + 1) as f64).format(),
                 Point::new(s.width * 0.5, s.height * 0.47),
                 20.0,
                 Color::WHITE,
             );
             text(
                 d,
-                &res::str::party_count(self.scores[scorer] as f64).format(),
+                &gamekit::res::str::party_count(self.scores[scorer] as f64).format(),
                 Point::new(s.width * 0.5, s.height * 0.53),
                 44.0,
                 Color::WHITE,
@@ -344,13 +346,13 @@ impl BoardGame for Game {
 }
 
 pub const SOUNDS: &[gamekit::chrome::Sfx] = &[
-    res::assets::sounds::buttonsoccer::kick_wav,
-    res::assets::sounds::buttonsoccer::goal_wav,
-    res::assets::sounds::shared::tap_wav,
-    res::assets::sounds::buttonsoccer::wall_wav,
-    res::assets::sounds::buttonsoccer::disc_wav,
-    res::assets::sounds::buttonsoccer::own_goal_wav,
-    res::assets::sounds::buttonsoccer::flick_wav,
+    game_resources::res::assets::sounds::buttonsoccer::kick_wav,
+    game_resources::res::assets::sounds::buttonsoccer::goal_wav,
+    game_resources::res::assets::sounds::shared::tap_wav,
+    game_resources::res::assets::sounds::buttonsoccer::wall_wav,
+    game_resources::res::assets::sounds::buttonsoccer::disc_wav,
+    game_resources::res::assets::sounds::buttonsoccer::own_goal_wav,
+    game_resources::res::assets::sounds::buttonsoccer::flick_wav,
 ];
 pub fn buttonsoccer_page(p: usize) -> AnyPiece {
     host::page::<Game>(
@@ -358,15 +360,15 @@ pub fn buttonsoccer_page(p: usize) -> AnyPiece {
         host::Config {
             key: "buttonsoccer.v2",
             settings_key: "buttonsoccer.settings",
-            title: res::str::nav_buttonsoccer,
-            rules: res::str::buttonsoccer_rules,
+            title: crate::res::str::nav_buttonsoccer,
+            rules: crate::res::str::buttonsoccer_rules,
             board_id: id!(buttonsoccer_board),
             pause_id: id!(buttonsoccer_pause),
             help_id: id!(buttonsoccer_help_done),
             background: SURFACE,
             sprites: vec![
-                res::assets::buttonsoccer::star_png,
-                res::assets::buttonsoccer::selection_png,
+                game_resources::res::assets::buttonsoccer::star_png,
+                game_resources::res::assets::buttonsoccer::selection_png,
             ],
             sounds: SOUNDS,
         },

@@ -17,7 +17,7 @@ struct Grid {
 }
 impl Grid {
     fn new(s: Size, reverse: bool) -> Self {
-        let band = (s.height * 0.09).clamp(20., 45.);
+        let band = (s.height * 0.07).clamp(20., 34.);
         let edge = s.width.min((s.height - 2. * band).max(0.)).min(720.);
         Self {
             x: (s.width - edge) / 2.,
@@ -110,7 +110,7 @@ fn bands(d: &mut Draw, grid: Grid, g: &Game, images: &[[Option<day_core::Bitmap>
         d.fill(circle(mark, r), Color::hex(INKS[s as usize]));
         d.stroke(circle(mark, r), BRASS, 1.1);
         let name = if g.saved.players == 1 && s == Side::Black {
-            res::str::party_computer()
+            gamekit::res::str::party_computer()
         } else {
             side(s)
         };
@@ -119,7 +119,7 @@ fn bands(d: &mut Draw, grid: Grid, g: &Game, images: &[[Option<day_core::Bitmap>
             &name.format(),
             grid.x + edge * 0.26,
             mid,
-            grid.band * 0.34,
+            (grid.band * 0.42).min(15.),
             Color::hex(0xf3e9d4),
         );
         let tray = &g.taken[s as usize];
@@ -165,7 +165,7 @@ fn bands(d: &mut Draw, grid: Grid, g: &Game, images: &[[Option<day_core::Bitmap>
         }
         if g.saved.pace != Pace::Untimed {
             let sec = g.saved.remaining[s as usize].ceil() as u32;
-            let time = res::str::chess_clock(res::str::ChessClock {
+            let time = crate::res::str::chess_clock(crate::res::str::ChessClock {
                 minutes: (sec / 60).to_string(),
                 digits: format!("{:02}", sec % 60),
             })
@@ -197,12 +197,12 @@ fn playable_grid(ui: &Ui) -> Option<Grid> {
 
 pub(super) fn board(ui: Rc<Ui>) -> AnyPiece {
     let assets = [
-        res::assets::chess::pawn_svg,
-        res::assets::chess::knight_svg,
-        res::assets::chess::bishop_svg,
-        res::assets::chess::rook_svg,
-        res::assets::chess::queen_svg,
-        res::assets::chess::king_svg,
+        game_resources::res::assets::chess::pawn_svg,
+        game_resources::res::assets::chess::knight_svg,
+        game_resources::res::assets::chess::bishop_svg,
+        game_resources::res::assets::chess::rook_svg,
+        game_resources::res::assets::chess::queen_svg,
+        game_resources::res::assets::chess::king_svg,
     ];
     let sprites = INKS.map(|ink| assets.clone().map(|a| VectorSprite::new(a, Ink::Team(ink))));
     let u = ui.clone();
@@ -418,7 +418,7 @@ pub(super) fn board(ui: Rc<Ui>) -> AnyPiece {
         .on_key(move |e| k.key(e.key))
         .focused(ui.focus)
         .a11y(move |v| {
-            v.label(res::str::party_board())
+            v.label(gamekit::res::str::party_board())
                 .value(move || a.selection())
         })
         .id(id!(chess_board))
@@ -426,7 +426,10 @@ pub(super) fn board(ui: Rc<Ui>) -> AnyPiece {
         .any()
 }
 pub fn preview() -> AnyPiece {
-    let art = VectorSprite::new(res::assets::chess::knight_svg, Ink::Team(INKS[0]));
+    let art = VectorSprite::new(
+        game_resources::res::assets::chess::knight_svg,
+        Ink::Team(INKS[0]),
+    );
     canvas(move |d, s| {
         let c = (s.width / 6.).max(s.height / 3.).max(1.);
         for row in 0..3 {

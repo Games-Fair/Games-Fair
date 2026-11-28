@@ -8,6 +8,7 @@ flow:
   - assert_missing: { id: tile_impostor }
   - assert_missing: { id: tile_paintfight }
   - assert_missing: { id: tile_moles }
+  - assert_missing: { id: tile_samething }
   - assert_missing: { id: tile_basketball }
   - assert_visible: { id: tile_tictactoe }
   - navigate: { route: tictactoe }

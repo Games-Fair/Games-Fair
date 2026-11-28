@@ -1,0 +1,31 @@
+# SPDX-License-Identifier: CC-BY-SA-4.0
+
+nav_mines = 扫雷
+mi_mines_left = 扫雷
+mi_time = 时间
+mi_flag_mode = 旗帜模式
+mi_flag_mode_a11y = 旗帜模式：轻点插旗
+mi_board_a11y = 扫雷棋盘
+mi_swept = 清扫完成！
+mi_boom = 砰！
+mi_best_time = 最佳用时
+mi_new_best = 新最佳时间！
+mi_try_again = 再试一次
+mi_easy = 简单
+mi_medium = 中等
+mi_hard = 困难
+mi_board_detail = { $cols } × { $rows } · { $mines } 颗雷
+mi_choose = 选择棋盘
+mi_records = 记录
+mi_record_line = { $played } 局中赢了 { $won } 局
+mi_reset_records = 重置记录
+mi_reset_records_title = 重置纪录？
+mi_reset_records_message = 扫雷的全部最佳用时和局数将永久清除。
+mi_help_intro = 棋盘藏着地雷。翻开所有没有地雷的格子即可获胜。
+mi_help_play = 玩法说明
+mi_help_play_1 = • 轻点格子翻开。**第一次点击总是安全的**，会打开一片起始区域。
+mi_help_play_2 = • 数字表示周围包括对角线的地雷数。空白格会展开周边区域。
+mi_help_play_3 = • **长按格子**插旗，或开启**旗帜模式**后轻点。长按旗帜可移除。
+mi_help_play_4 = • 点击已插足旗的数字，可同时打开其余邻格。若旗插错，这一步会有危险。
+mi_help_keys = 键盘
+mi_help_keys_1 = • 方向键移动光标，**空格**或**回车**翻开，**F** 插旗或移除。

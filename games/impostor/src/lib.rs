@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
+day_localization_ui::locales!();
+
 mod model;
 use day_pieces::prelude::*;
 use day_spec::TouchPhase;
-use game_resources::res;
 use gamekit::{
     board_game::{circle, line, text},
     chrome::{self, Help},
@@ -20,17 +21,17 @@ const COLORS: [Color; 4] = [
 const KEY: &str = "impostor.v2";
 const SETTINGS: &str = "impostor.settings";
 pub const SOUNDS: &[chrome::Sfx] = &[
-    res::assets::sounds::shared::tap_wav,
-    res::assets::sounds::shared::success_wav,
+    game_resources::res::assets::sounds::shared::tap_wav,
+    game_resources::res::assets::sounds::shared::success_wav,
 ];
 fn decks(language: usize) -> Vec<Category> {
     let asset = [
-        res::assets::impostor::english_json,
-        res::assets::impostor::spanish_json,
-        res::assets::impostor::french_json,
-        res::assets::impostor::german_json,
-        res::assets::impostor::italian_json,
-        res::assets::impostor::portuguese_json,
+        game_resources::res::assets::impostor::english_json,
+        game_resources::res::assets::impostor::spanish_json,
+        game_resources::res::assets::impostor::french_json,
+        game_resources::res::assets::impostor::german_json,
+        game_resources::res::assets::impostor::italian_json,
+        game_resources::res::assets::impostor::portuguese_json,
     ][language.min(5)]
     .clone();
     day_spec::resource(asset)
@@ -39,7 +40,7 @@ fn decks(language: usize) -> Vec<Category> {
 }
 fn name(g: &Game, p: usize) -> String {
     if g.names[p].trim().is_empty() {
-        res::str::party_player((p + 1) as f64).format()
+        gamekit::res::str::party_player((p + 1) as f64).format()
     } else {
         g.names[p].clone()
     }
@@ -225,11 +226,13 @@ pub fn impostor_page(players: usize) -> AnyPiece {
         .grow(Dimension::Both),
         column((
             row((
-                button(res::str::gk_pause())
+                button(gamekit::res::str::gk_pause())
                     .action(move || v.show(Overlay::Pause))
                     .id(id!(impostor_pause)),
                 spacer(),
-                label(res::str::nav_impostor()).bold().color(Color::WHITE),
+                label(crate::res::str::nav_impostor())
+                    .bold()
+                    .color(Color::WHITE),
             ))
             .padding(12.0),
             switch(move || w.phase.get(), {
@@ -282,7 +285,7 @@ fn screen(ui: Rc<Ui>, phase: Phase) -> AnyPiece {
                         );
                         wrapped(
                             d,
-                            &res::str::impostor_role().format(),
+                            &crate::res::str::impostor_role().format(),
                             s.width,
                             s.height * 0.68,
                             25.0,
@@ -314,7 +317,7 @@ fn screen(ui: Rc<Ui>, phase: Phase) -> AnyPiece {
                     );
                     wrapped(
                         d,
-                        &res::str::impostor_hold().format(),
+                        &crate::res::str::impostor_hold().format(),
                         s.width,
                         s.height * 0.68,
                         24.0,
@@ -338,17 +341,17 @@ fn screen(ui: Rc<Ui>, phase: Phase) -> AnyPiece {
                 }
             })
             .a11y(move |a11y| {
-                a11y.label(res::str::impostor_hold()).value(move || {
+                a11y.label(crate::res::str::impostor_hold()).value(move || {
                     b.repaint.track();
                     let g = b.game.borrow();
                     if g.held && g.flip >= 0.5 {
                         if g.impostors.contains(&g.turn) {
-                            res::str::impostor_role()
+                            crate::res::str::impostor_role()
                         } else {
-                            res::str::impostor_content(g.word.clone())
+                            crate::res::str::impostor_content(g.word.clone())
                         }
                     } else {
-                        res::str::impostor_word_for(name(&g, g.turn))
+                        crate::res::str::impostor_word_for(name(&g, g.turn))
                     }
                 })
             })
@@ -358,7 +361,7 @@ fn screen(ui: Rc<Ui>, phase: Phase) -> AnyPiece {
                 label(move || {
                     c.repaint.track();
                     let g = c.game.borrow();
-                    res::str::impostor_word_for(name(&g, g.turn))
+                    crate::res::str::impostor_word_for(name(&g, g.turn))
                 })
                 .font(Font::LargeTitle)
                 .bold()
@@ -370,16 +373,16 @@ fn screen(ui: Rc<Ui>, phase: Phase) -> AnyPiece {
                     e.repaint.track();
                     let g = e.game.borrow();
                     if g.turn + 1 < g.count {
-                        res::str::impostor_pass(name(&g, g.turn + 1))
+                        crate::res::str::impostor_pass(name(&g, g.turn + 1))
                     } else {
-                        res::str::impostor_discuss()
+                        crate::res::str::impostor_discuss()
                     }
                 })
                 .bold()
                 .align(TextAlign::Center)
                 .color(Color::hex(0x191B1C))
                 .padding(16.0),
-                button(res::str::gk_done())
+                button(gamekit::res::str::gk_done())
                     .prominent()
                     .tint(Color::hex(0x191B1C))
                     .enabled(move || {
@@ -405,15 +408,15 @@ fn screen(ui: Rc<Ui>, phase: Phase) -> AnyPiece {
             let u = ui.clone();
             column((
                 spacer(),
-                chrome::card_title(res::str::impostor_discuss(), chrome::BLUE),
-                label(res::str::impostor_clues())
+                chrome::card_title(crate::res::str::impostor_discuss(), chrome::BLUE),
+                label(crate::res::str::impostor_clues())
                     .font(Font::Title2)
                     .align(TextAlign::Center)
                     .color(Color::WHITE)
                     .padding(22.0),
                 spacer(),
                 chrome::menu_button(
-                    res::str::gk_done(),
+                    gamekit::res::str::gk_done(),
                     Color::hex(0x191B1C),
                     id!(impostor_discussed),
                     move || {
@@ -430,8 +433,8 @@ fn screen(ui: Rc<Ui>, phase: Phase) -> AnyPiece {
         Phase::Voting => {
             let g = ui.game.borrow();
             let mut rows = vec![
-                chrome::card_title(res::str::impostor_vote(), chrome::BLUE),
-                label(res::str::impostor_choose())
+                chrome::card_title(crate::res::str::impostor_vote(), chrome::BLUE),
+                label(crate::res::str::impostor_choose())
                     .align(TextAlign::Center)
                     .color(Color::WHITE)
                     .any(),
@@ -485,8 +488,8 @@ fn screen(ui: Rc<Ui>, phase: Phase) -> AnyPiece {
                 button(move || {
                     u.selected
                         .get()
-                        .map(|p| res::str::impostor_confirm(name(&u.game.borrow(), p)))
-                        .unwrap_or_else(res::str::impostor_vote)
+                        .map(|p| crate::res::str::impostor_confirm(name(&u.game.borrow(), p)))
+                        .unwrap_or_else(crate::res::str::impostor_vote)
                 })
                 .prominent()
                 .tint(Color::hex(0x191B1C))
@@ -509,13 +512,13 @@ fn screen(ui: Rc<Ui>, phase: Phase) -> AnyPiece {
         Phase::Result => {
             let g = ui.game.borrow();
             let mut rows = vec![
-                chrome::card_title(
+                multiplayer::result_banner(
                     if g.caught {
-                        res::str::impostor_caught()
+                        crate::res::str::impostor_caught()
                     } else {
-                        res::str::impostor_escaped()
+                        crate::res::str::impostor_escaped()
                     },
-                    if g.caught { chrome::GREEN } else { chrome::RED },
+                    Some(if g.caught { chrome::GREEN } else { chrome::RED }),
                 ),
                 canvas(|d, s| {
                     spy(
@@ -524,10 +527,12 @@ fn screen(ui: Rc<Ui>, phase: Phase) -> AnyPiece {
                         s.height * 0.42,
                     )
                 })
-                .height(110.0)
+                .height(72.0)
                 .grow(Dimension::Width)
                 .any(),
-                label(res::str::impostor_roles()).color(Color::WHITE).any(),
+                label(crate::res::str::impostor_roles())
+                    .color(Color::WHITE)
+                    .any(),
                 label(
                     g.impostors
                         .iter()
@@ -539,7 +544,9 @@ fn screen(ui: Rc<Ui>, phase: Phase) -> AnyPiece {
                 .bold()
                 .color(chrome::RED)
                 .any(),
-                label(res::str::impostor_secret()).color(Color::WHITE).any(),
+                label(crate::res::str::impostor_secret())
+                    .color(Color::WHITE)
+                    .any(),
                 label(g.word.clone())
                     .font(Font::Title)
                     .bold()
@@ -551,20 +558,27 @@ fn screen(ui: Rc<Ui>, phase: Phase) -> AnyPiece {
                     row((
                         label(name(&g, p)).bold().color(COLORS[p % 4]),
                         spacer(),
-                        label(res::str::party_count(g.scores[p] as f64))
+                        g.won_round(p).then(|| {
+                            label(gamekit::res::str::party_winner_badge())
+                                .font(Font::Caption)
+                                .bold()
+                                .color(Color::WHITE)
+                        }),
+                        label(gamekit::res::str::party_count(g.scores[p] as f64))
                             .font(Font::Title2)
                             .bold()
                             .tabular()
                             .color(COLORS[p % 4]),
                     ))
-                    .padding(8.0)
+                    .spacing(6.0)
+                    .padding(4.0)
                     .any(),
                 );
             }
             drop(g);
             let u = ui.clone();
             rows.push(chrome::menu_button(
-                res::str::impostor_next(),
+                crate::res::str::impostor_next(),
                 chrome::BLUE,
                 id!(impostor_next_round),
                 move || u.restart(),
@@ -584,8 +598,8 @@ fn screen(ui: Rc<Ui>, phase: Phase) -> AnyPiece {
 fn menu(ui: Rc<Ui>, overlay: Overlay) -> AnyPiece {
     if overlay == Overlay::Help {
         return chrome::instructions_card(
-            res::str::nav_impostor(),
-            vec![Help::Para(res::str::impostor_rules())],
+            crate::res::str::nav_impostor(),
+            vec![Help::Para(crate::res::str::impostor_rules())],
             id!(impostor_help_done),
             move || ui.show(Overlay::None),
         )
@@ -593,50 +607,50 @@ fn menu(ui: Rc<Ui>, overlay: Overlay) -> AnyPiece {
     }
     let mut rows = vec![chrome::card_title(
         if overlay == Overlay::Settings {
-            res::str::gk_settings()
+            gamekit::res::str::gk_settings()
         } else {
-            res::str::gk_paused()
+            gamekit::res::str::gk_paused()
         },
         Color::WHITE,
     )];
     if overlay == Overlay::Settings {
         rows.push(chrome::setting_row(
-            res::str::gk_sounds(),
+            gamekit::res::str::gk_sounds(),
             toggle(ui.sounds).any(),
         ));
         rows.push(chrome::setting_row(
-            res::str::gk_vibrations(),
+            gamekit::res::str::gk_vibrations(),
             toggle(ui.haptics).any(),
         ));
         let roles = Signal::new(ui.settings.borrow().roles);
         let hint = Signal::new(ui.settings.borrow().hint);
         let language = Signal::new(ui.settings.borrow().language);
         rows.push(chrome::setting_row(
-            res::str::impostor_roles(),
+            crate::res::str::impostor_roles(),
             picker(
                 roles,
                 vec![
-                    (1, res::str::party_count(1.0)),
-                    (2, res::str::party_count(2.0)),
+                    (1, gamekit::res::str::party_count(1.0)),
+                    (2, gamekit::res::str::party_count(2.0)),
                 ],
             )
             .any(),
         ));
         rows.push(chrome::setting_row(
-            res::str::impostor_hint(),
+            crate::res::str::impostor_hint(),
             toggle(hint).any(),
         ));
         rows.push(chrome::setting_row(
-            res::str::impostor_language(),
+            crate::res::str::impostor_language(),
             picker(
                 language,
                 [
-                    res::str::impostor_deck_english(),
-                    res::str::impostor_deck_spanish(),
-                    res::str::impostor_deck_french(),
-                    res::str::impostor_deck_german(),
-                    res::str::impostor_deck_italian(),
-                    res::str::impostor_deck_portuguese(),
+                    crate::res::str::impostor_deck_english(),
+                    crate::res::str::impostor_deck_spanish(),
+                    crate::res::str::impostor_deck_french(),
+                    crate::res::str::impostor_deck_german(),
+                    crate::res::str::impostor_deck_italian(),
+                    crate::res::str::impostor_deck_portuguese(),
                 ]
                 .into_iter()
                 .enumerate()
@@ -654,7 +668,9 @@ fn menu(ui: Rc<Ui>, overlay: Overlay) -> AnyPiece {
                 gamekit::save(SETTINGS, &*s);
             }
         });
-        rows.push(chrome::section_heading(res::str::impostor_categories()));
+        rows.push(chrome::section_heading(
+            crate::res::str::impostor_categories(),
+        ));
         let u = ui.clone();
         rows.push(
             switch(
@@ -682,7 +698,7 @@ fn menu(ui: Rc<Ui>, overlay: Overlay) -> AnyPiece {
                                     }
                                 });
                                 chrome::setting_row(
-                                    res::str::impostor_content(c.title),
+                                    crate::res::str::impostor_content(c.title),
                                     toggle(enabled).any(),
                                 )
                             })
@@ -696,11 +712,11 @@ fn menu(ui: Rc<Ui>, overlay: Overlay) -> AnyPiece {
         );
         let count = Signal::new(ui.game.borrow().count);
         rows.push(chrome::setting_row(
-            res::str::home_players_label(),
+            gamekit::res::str::home_players_label(),
             picker(
                 count,
                 (3..=10)
-                    .map(|n| (n, res::str::party_count(n as f64)))
+                    .map(|n| (n, gamekit::res::str::party_count(n as f64)))
                     .collect::<Vec<_>>(),
             )
             .any(),
@@ -738,9 +754,11 @@ fn menu(ui: Rc<Ui>, overlay: Overlay) -> AnyPiece {
                                     }
                                 });
                                 chrome::setting_row(
-                                    res::str::party_player((p + 1) as f64),
+                                    gamekit::res::str::party_player((p + 1) as f64),
                                     text_field(n)
-                                        .placeholder(res::str::party_player((p + 1) as f64))
+                                        .placeholder(gamekit::res::str::party_player(
+                                            (p + 1) as f64,
+                                        ))
                                         .width(150.0)
                                         .any(),
                                 )
@@ -755,7 +773,7 @@ fn menu(ui: Rc<Ui>, overlay: Overlay) -> AnyPiece {
         );
         let u = ui.clone();
         rows.push(chrome::menu_button(
-            res::str::gk_done(),
+            gamekit::res::str::gk_done(),
             chrome::GREEN,
             id!(impostor_settings_done),
             move || u.show(Overlay::Pause),
@@ -763,28 +781,28 @@ fn menu(ui: Rc<Ui>, overlay: Overlay) -> AnyPiece {
     } else {
         let u = ui.clone();
         rows.push(chrome::menu_button(
-            res::str::gk_resume(),
+            gamekit::res::str::gk_resume(),
             chrome::GREEN,
             id!(impostor_resume),
             move || u.show(Overlay::None),
         ));
         let u = ui.clone();
         rows.push(chrome::menu_button(
-            res::str::impostor_next(),
+            crate::res::str::impostor_next(),
             chrome::BLUE,
             id!(impostor_restart),
             move || u.restart(),
         ));
         let u = ui.clone();
         rows.push(chrome::menu_button(
-            res::str::gk_settings(),
+            gamekit::res::str::gk_settings(),
             chrome::SLATE,
             id!(impostor_settings),
             move || u.show(Overlay::Settings),
         ));
         let u = ui.clone();
         rows.push(chrome::menu_button(
-            res::str::gk_instructions(),
+            gamekit::res::str::gk_instructions(),
             chrome::INDIGO,
             id!(impostor_help),
             move || u.show(Overlay::Help),

@@ -21,5 +21,8 @@ gamekit = { path = "../../gamekit" }
 serde = { version = "1", features = ["derive"] }
 day-localization-ui = "0.*"
 
+[build-dependencies]
+day-build = "0.*"
+
 [lints]
 workspace = true

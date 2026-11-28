@@ -25,5 +25,8 @@ day-part-wakelock = "0.*"
 gamekit = { path = "../../gamekit" }
 serde = { version = "1", features = ["derive"] }
 
+[build-dependencies]
+day-build = "0.*"
+
 [lints]
 workspace = true

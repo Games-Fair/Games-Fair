@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
+day_localization_ui::locales!();
+
 mod model;
 use day_pieces::prelude::*;
 use day_spec::TouchPhase;
-use game_resources::res;
 use gamekit::board_game::{self as host, BoardGame, Feedback, circle, line, text};
 use model::Game;
 pub const SURFACE: Color = Color::hex(0xFF5F57);
@@ -13,7 +14,8 @@ const COLORS: [Color; 4] = [
     Color::hex(0xFFBF2F),
 ];
 fn grid(s: Size) -> (f64, f64, f64) {
-    let side = (s.width * 0.866).min((s.height - 200.0).max(80.0));
+    // Keep the outer nodes clear of the corner badges and bottom pause button.
+    let side = (s.width * 0.90).min((s.height - 120.0).max(0.0));
     ((s.width - side) * 0.5, (s.height - side) * 0.5, side / 5.0)
 }
 fn endpoints(e: usize) -> ((usize, usize), (usize, usize)) {
@@ -167,8 +169,8 @@ pub fn dotsboxes_page(players: usize) -> AnyPiece {
         host::Config {
             key: "dotsboxes.v1",
             settings_key: "dotsboxes.settings",
-            title: res::str::nav_dotsboxes,
-            rules: res::str::dotsboxes_rules,
+            title: crate::res::str::nav_dotsboxes,
+            rules: crate::res::str::dotsboxes_rules,
             board_id: id!(dotsboxes_board),
             pause_id: id!(dotsboxes_pause),
             help_id: id!(dotsboxes_help_done),
@@ -196,7 +198,7 @@ pub fn dotsboxes_preview() -> AnyPiece {
 }
 
 pub const SOUNDS: &[gamekit::chrome::Sfx] = &[
-    res::assets::sounds::dotsboxes::line_wav,
-    res::assets::sounds::dotsboxes::box_wav,
-    res::assets::sounds::shared::tap_wav,
+    game_resources::res::assets::sounds::dotsboxes::line_wav,
+    game_resources::res::assets::sounds::dotsboxes::box_wav,
+    game_resources::res::assets::sounds::shared::tap_wav,
 ];

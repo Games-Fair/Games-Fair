@@ -4,7 +4,6 @@ use crate::model::{BALL_R, HEIGHT, PocketEvent, Vec2, WIDTH, pockets};
 use crate::rolling::Rotation;
 use day_pieces::prelude::*;
 use day_spec::UnitPoint;
-use game_resources::res;
 use gamekit::chrome;
 use std::f64::consts::{PI, TAU};
 
@@ -290,7 +289,7 @@ pub fn ball(
                                 },
                                 |d| {
                                     d.text(
-                                        &res::str::party_count(index as f64).format(),
+                                        &gamekit::res::str::party_count(index as f64).format(),
                                         Point::new(0.0, 0.0),
                                         TextStyle {
                                             size: r * if index >= 10 { 0.59 } else { 0.72 },

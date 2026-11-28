@@ -82,13 +82,15 @@ the App Fair publishes this app under are separate, and live in `Day-appfair.tom
 On phones, tablets, and touch-device browser profiles, **Players: 1 / 2 / 3 / 4** filters the
 catalog by the number of people playing. Desktop players can play Tic-Tac-Toe, Memory, Pool,
 Button Soccer, Dots and Boxes, Mini Golf, and Fruit Merge alongside the classic solo games.
-Charades, Impostor, Fruit Duel, Paint Fight, Whack-a-Mole, Snakes, and Basketball Hoops use
+Charades, Impostor, Same Thing, Fruit Duel, Paint Fight, Whack-a-Mole, Snakes, and Basketball Hoops use
 the mobile catalog. Flipside also supports pass-and-play on a shared device.
 
 - **Tic-Tac-Toe.** Two players or an unbeatable computer; animated marks, winning lines, draws,
   and rematches with a running win tally.
 - **Memory.** Thirty illustrated cards and fifteen pairs, with animated reveals and pair removal.
   One to four players; matching keeps the turn, a mismatch passes it. Solo play counts attempts.
+- **Same Thing.** Two cards share one picture. Tap it on your side to score. A wrong tap gives
+  the opponent a point. Race another player or the computer to ten.
 - **Whack-a-Mole.** Simultaneous colored targets in eleven holes. Tap your color; the first to
   thirty wins. One to four humans, with a computer opponent when playing alone.
 - **Snakes.** Continuous steering with independent corner joysticks for up to four players.
@@ -205,7 +207,11 @@ day launch -p ios-uikit --script dayscript/games.yaml
   default reads the app-wide Sounds and Vibrations prefs, which is how the Settings switches
   seed a game that has never saved its own, and `on_reset_records` is how an open game's
   bests follow Reset all records.
-- `resource/locales/en/app.ftl` carries every user-facing string.
+- The shell, `gamekit/`, and each game under `games/` own their translations in
+  `resource/locales/<language>/app.ftl` beneath that crate. Put shared controls and
+  scoreboard text in `gamekit`, and a game's title, rules, and labels in its own crate.
+  Use the generated `res::str` accessors. Mirror new English messages in each supported
+  language, preserving Fluent arguments.
 - `platform/` holds the thin native host projects the Apple, Android, and HarmonyOS targets
   build through.
 
@@ -237,12 +243,15 @@ address a node directly and cannot detect this form of touch-through.
 
 ## License
 
-Games Fair is free software under the [GNU General Public License, version 2 or later](LICENSE.txt).
+Games Fair’s source code is licensed under the [GNU General Public License, version 2 or later](LICENSE.txt).
 App-owned source files carry this notice.
 
 ```
 // SPDX-License-Identifier: GPL-2.0-or-later
 ```
+
+Credit the Games Fair contributors for original artwork, translations, audio, and game data licensed under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
+See [resource credits](resource/assets/CREDITS.md) for the bundled assets and their attribution.
 
 ## Publishing through the App Fair
 

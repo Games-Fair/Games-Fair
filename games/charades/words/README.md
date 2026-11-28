@@ -11,8 +11,8 @@ words/
 ```
 
 The build compiles every file into the game (`build.rs`), so adding a deck or a language means
-adding files and changing no code. The lists were written for this project and are licensed like
-the rest of the repository.
+adding files and changing no code. Credit the Games Fair contributors for the original lists, licensed under
+[Creative Commons Attribution-ShareAlike 4.0 International](https://creativecommons.org/licenses/by-sa/4.0/).
 
 ## The file format
 

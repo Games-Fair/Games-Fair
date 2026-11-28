@@ -39,7 +39,7 @@ day::day_start!(options: window(), root);
 /// reach.
 pub fn window() -> day::WindowOptions {
     res::window_options()
-        .title_fn(|| res::str::app_title(APP_TITLE).format())
+        .title_fn(|| crate::res::str::app_title(APP_TITLE).format())
         // Desktop only; phones fill the screen. Tall enough for the Sudoku board and keypad.
         .size(720.0, 780.0)
 }
@@ -61,6 +61,7 @@ day::routes! {
         Chess => "chess",
         TicTacToe => "tictactoe",
         Memory => "memory",
+        SameThing => "samething",
         Moles => "moles",
         Snakes => "snakes",
         PaintFight => "paintfight",
@@ -114,6 +115,7 @@ fn available(game: Section, mobile: bool) -> bool {
                 | Section::Impostor
                 | Section::FruitDuel
                 | Section::PaintFight
+                | Section::SameThing
                 | Section::Moles
                 | Section::Snakes
                 | Section::Basketball
@@ -139,6 +141,7 @@ fn game_background(section: Section) -> Color {
         Section::Chess => fair_chess::SURFACE,
         Section::TicTacToe => tictactoe::SURFACE,
         Section::Memory => memory::SURFACE,
+        Section::SameThing => samething::SURFACE,
         Section::Moles => moles::SURFACE,
         Section::Snakes => snakes::SURFACE,
         Section::PaintFight => paintfight::SURFACE,
@@ -204,39 +207,39 @@ fn preferences() -> Prefs {
     Preferences::new()
         .about(
             About::from_manifest()
-                .link(day::tr("day-about-website"), WEBSITE)
-                .link(day::tr("day-about-source"), SOURCE)
+                .link(res::str::day_about_website(), WEBSITE)
+                .link(res::str::day_about_source(), SOURCE)
                 .licenses(FONT_LICENSES),
         )
         .group(
-            Group::new("general", res::str::settings_general())
+            Group::new("general", crate::res::str::settings_general())
                 .icon(Symbol::Settings)
                 .row(language_row(res::locales::ALL)),
         )
         .group(
-            Group::new("sound", res::str::settings_sound())
+            Group::new("sound", crate::res::str::settings_sound())
                 .icon(res::vectors::prefs_sound)
                 .section(
                     day_piece_settings::Section::new()
                         .row(rows::toggle(
                             &gamekit::chrome::SOUNDS,
-                            res::str::gk_sounds(),
+                            gamekit::res::str::gk_sounds(),
                         ))
                         .row(rows::toggle(
                             &gamekit::chrome::VIBRATIONS,
-                            res::str::gk_vibrations(),
+                            gamekit::res::str::gk_vibrations(),
                         ))
-                        .footer(res::str::settings_sound_footer()),
+                        .footer(crate::res::str::settings_sound_footer()),
                 ),
         )
         .group(
-            Group::new("records", res::str::settings_records())
+            Group::new("records", crate::res::str::settings_records())
                 .icon(res::vectors::prefs_records)
                 .row(
-                    rows::action(res::str::settings_reset_records(), reset_all_records)
-                        .caption(res::str::settings_reset_records_caption())
+                    rows::action(crate::res::str::settings_reset_records(), reset_all_records)
+                        .caption(crate::res::str::settings_reset_records_caption())
                         .destructive()
-                        .confirm(res::str::settings_reset_records_confirm())
+                        .confirm(crate::res::str::settings_reset_records_confirm())
                         .id(id!(reset_records)),
                 ),
         )
@@ -298,7 +301,7 @@ fn settings_button() -> AnyPiece {
     .on_tap(|| {
         day_piece_settings::open();
     })
-    .a11y(|a| a.label(day::tr("day-settings")).role(Role::Button))
+    .a11y(|a| a.label(res::str::day_settings()).role(Role::Button))
     .id(id!(home_settings))
     .frame(gamekit::chrome::BUTTON, gamekit::chrome::BUTTON)
     .any()
@@ -377,7 +380,11 @@ fn supports_players(section: Section, players: usize, mobile: bool) -> bool {
     match section {
         Section::Impostor => players >= 3,
         Section::Charades => players >= 2,
-        Section::Chess | Section::TicTacToe | Section::Pool | Section::Flipside => players <= 2,
+        Section::SameThing
+        | Section::Chess
+        | Section::TicTacToe
+        | Section::Pool
+        | Section::Flipside => players <= 2,
         Section::Memory
         | Section::Moles
         | Section::Snakes
@@ -390,7 +397,7 @@ fn supports_players(section: Section, players: usize, mobile: bool) -> bool {
         _ => players == 1,
     }
 }
-const CATALOG: [Section; 25] = [
+const CATALOG: [Section; 26] = [
     Section::Breakout,
     Section::Sirtet,
     Section::Game2048,
@@ -405,6 +412,7 @@ const CATALOG: [Section; 25] = [
     Section::Charades,
     Section::TicTacToe,
     Section::Memory,
+    Section::SameThing,
     Section::Moles,
     Section::Snakes,
     Section::PaintFight,
@@ -422,7 +430,7 @@ fn catalog_tile(open: Signal<Option<GameRoute>>, section: Section) -> AnyPiece {
         Section::Breakout => tile(
             open,
             section,
-            res::str::nav_breakout(),
+            breakout::res::str::nav_breakout(),
             breakout::breakout_preview(),
             id!(tile_breakout),
         )
@@ -430,7 +438,7 @@ fn catalog_tile(open: Signal<Option<GameRoute>>, section: Section) -> AnyPiece {
         Section::Sirtet => tile(
             open,
             section,
-            res::str::nav_sirtet(),
+            sirtet::res::str::nav_sirtet(),
             sirtet::sirtet_preview(),
             id!(tile_sirtet),
         )
@@ -438,7 +446,7 @@ fn catalog_tile(open: Signal<Option<GameRoute>>, section: Section) -> AnyPiece {
         Section::Game2048 => tile(
             open,
             section,
-            res::str::nav_2048(),
+            twentyfortyeight::res::str::nav_2048(),
             twentyfortyeight::twentyfortyeight_preview(),
             id!(tile_twentyfortyeight),
         )
@@ -446,7 +454,7 @@ fn catalog_tile(open: Signal<Option<GameRoute>>, section: Section) -> AnyPiece {
         Section::Sudoku => tile(
             open,
             section,
-            res::str::nav_sudoku(),
+            sudoku::res::str::nav_sudoku(),
             sudoku::sudoku_preview(),
             id!(tile_sudoku),
         )
@@ -454,7 +462,7 @@ fn catalog_tile(open: Signal<Option<GameRoute>>, section: Section) -> AnyPiece {
         Section::BlockBlast => tile(
             open,
             section,
-            res::str::nav_blockblast(),
+            blockblast::res::str::nav_blockblast(),
             blockblast::blockblast_preview(),
             id!(tile_blockblast),
         )
@@ -462,7 +470,7 @@ fn catalog_tile(open: Signal<Option<GameRoute>>, section: Section) -> AnyPiece {
         Section::Solitaire => tile(
             open,
             section,
-            res::str::nav_solitaire(),
+            solitaire::res::str::nav_solitaire(),
             solitaire::solitaire_preview(),
             id!(tile_solitaire),
         )
@@ -470,7 +478,7 @@ fn catalog_tile(open: Signal<Option<GameRoute>>, section: Section) -> AnyPiece {
         Section::Pipes => tile(
             open,
             section,
-            res::str::nav_pipes(),
+            pipes::res::str::nav_pipes(),
             pipes::pipes_preview(),
             id!(tile_pipes),
         )
@@ -478,7 +486,7 @@ fn catalog_tile(open: Signal<Option<GameRoute>>, section: Section) -> AnyPiece {
         Section::Flipside => tile(
             open,
             section,
-            res::str::nav_flipside(),
+            flipside::res::str::nav_flipside(),
             flipside::flipside_preview(),
             id!(tile_flipside),
         )
@@ -486,7 +494,7 @@ fn catalog_tile(open: Signal<Option<GameRoute>>, section: Section) -> AnyPiece {
         Section::Mines => tile(
             open,
             section,
-            res::str::nav_mines(),
+            mines::res::str::nav_mines(),
             mines::mines_preview(),
             id!(tile_mines),
         )
@@ -494,7 +502,7 @@ fn catalog_tile(open: Signal<Option<GameRoute>>, section: Section) -> AnyPiece {
         Section::MatchThree => tile(
             open,
             section,
-            res::str::nav_matchthree(),
+            matchthree::res::str::nav_matchthree(),
             matchthree::matchthree_preview(),
             id!(tile_matchthree),
         )
@@ -502,7 +510,7 @@ fn catalog_tile(open: Signal<Option<GameRoute>>, section: Section) -> AnyPiece {
         Section::Charades => tile(
             open,
             section,
-            res::str::nav_charades(),
+            charades::res::str::nav_charades(),
             charades::charades_preview(),
             id!(tile_charades),
         )
@@ -510,7 +518,7 @@ fn catalog_tile(open: Signal<Option<GameRoute>>, section: Section) -> AnyPiece {
         Section::Chess => tile(
             open,
             section,
-            res::str::nav_chess(),
+            fair_chess::res::str::nav_chess(),
             fair_chess::preview(),
             id!(tile_chess),
         )
@@ -518,7 +526,7 @@ fn catalog_tile(open: Signal<Option<GameRoute>>, section: Section) -> AnyPiece {
         Section::TicTacToe => tile(
             open,
             section,
-            res::str::nav_tictactoe(),
+            tictactoe::res::str::nav_tictactoe(),
             tictactoe::tictactoe_preview(),
             id!(tile_tictactoe),
         )
@@ -526,15 +534,23 @@ fn catalog_tile(open: Signal<Option<GameRoute>>, section: Section) -> AnyPiece {
         Section::Memory => tile(
             open,
             section,
-            res::str::nav_memory(),
+            memory::res::str::nav_memory(),
             memory::memory_preview(),
             id!(tile_memory),
+        )
+        .any(),
+        Section::SameThing => tile(
+            open,
+            section,
+            samething::res::str::nav_samething(),
+            samething::preview(),
+            id!(tile_samething),
         )
         .any(),
         Section::Moles => tile(
             open,
             section,
-            res::str::nav_moles(),
+            moles::res::str::nav_moles(),
             moles::moles_preview(),
             id!(tile_moles),
         )
@@ -542,7 +558,7 @@ fn catalog_tile(open: Signal<Option<GameRoute>>, section: Section) -> AnyPiece {
         Section::Snakes => tile(
             open,
             section,
-            res::str::nav_snakes(),
+            snakes::res::str::nav_snakes(),
             snakes::snakes_preview(),
             id!(tile_snakes),
         )
@@ -550,7 +566,7 @@ fn catalog_tile(open: Signal<Option<GameRoute>>, section: Section) -> AnyPiece {
         Section::PaintFight => tile(
             open,
             section,
-            res::str::nav_paintfight(),
+            paintfight::res::str::nav_paintfight(),
             paintfight::paintfight_preview(),
             id!(tile_paintfight),
         )
@@ -558,7 +574,7 @@ fn catalog_tile(open: Signal<Option<GameRoute>>, section: Section) -> AnyPiece {
         Section::ButtonSoccer => tile(
             open,
             section,
-            res::str::nav_buttonsoccer(),
+            buttonsoccer::res::str::nav_buttonsoccer(),
             buttonsoccer::buttonsoccer_preview(),
             id!(tile_buttonsoccer),
         )
@@ -566,7 +582,7 @@ fn catalog_tile(open: Signal<Option<GameRoute>>, section: Section) -> AnyPiece {
         Section::DotsBoxes => tile(
             open,
             section,
-            res::str::nav_dotsboxes(),
+            dotsboxes::res::str::nav_dotsboxes(),
             dotsboxes::dotsboxes_preview(),
             id!(tile_dotsboxes),
         )
@@ -574,7 +590,7 @@ fn catalog_tile(open: Signal<Option<GameRoute>>, section: Section) -> AnyPiece {
         Section::Impostor => tile(
             open,
             section,
-            res::str::nav_impostor(),
+            impostor::res::str::nav_impostor(),
             impostor::impostor_preview(),
             id!(tile_impostor),
         )
@@ -582,7 +598,7 @@ fn catalog_tile(open: Signal<Option<GameRoute>>, section: Section) -> AnyPiece {
         Section::MiniGolf => tile(
             open,
             section,
-            res::str::nav_minigolf(),
+            minigolf::res::str::nav_minigolf(),
             minigolf::minigolf_preview(),
             id!(tile_minigolf),
         )
@@ -590,7 +606,7 @@ fn catalog_tile(open: Signal<Option<GameRoute>>, section: Section) -> AnyPiece {
         Section::FruitDuel => tile(
             open,
             section,
-            res::str::nav_fruitduel(),
+            fruitduel::res::str::nav_fruitduel(),
             fruitduel::fruitduel_preview(),
             id!(tile_fruitduel),
         )
@@ -598,7 +614,7 @@ fn catalog_tile(open: Signal<Option<GameRoute>>, section: Section) -> AnyPiece {
         Section::FruitMerge => tile(
             open,
             section,
-            res::str::nav_fruitmerge(),
+            fruitmerge::res::str::nav_fruitmerge(),
             fruitmerge::fruitmerge_preview(),
             id!(tile_fruitmerge),
         )
@@ -606,7 +622,7 @@ fn catalog_tile(open: Signal<Option<GameRoute>>, section: Section) -> AnyPiece {
         Section::Basketball => tile(
             open,
             section,
-            res::str::nav_basketball(),
+            basketball::res::str::nav_basketball(),
             basketball::basketball_preview(),
             id!(tile_basketball),
         )
@@ -614,7 +630,7 @@ fn catalog_tile(open: Signal<Option<GameRoute>>, section: Section) -> AnyPiece {
         Section::Pool => tile(
             open,
             section,
-            res::str::nav_pool(),
+            pool::res::str::nav_pool(),
             pool::pool_preview(),
             id!(tile_pool),
         )
@@ -679,14 +695,14 @@ fn home_page(
         row((
             // The caption and segments share the same font metrics and canvas text anchor.
             gamekit::chrome::fitted_title(
-                res::str::home_players_label(),
+                gamekit::res::str::home_players_label(),
                 16.0,
                 FontWeight::Bold,
                 Color::WHITE,
             )
             .width(|| {
                 day_core::measure_text(
-                    &res::str::home_players_label().format(),
+                    &gamekit::res::str::home_players_label().format(),
                     16.0,
                     &gamekit::chrome::canvas_font(FontWeight::Bold),
                 )
@@ -696,7 +712,7 @@ fn home_page(
             row((1..=4)
                 .map(move |count| {
                     gamekit::chrome::fitted_title(
-                        res::str::party_count(count as f64),
+                        gamekit::res::str::party_count(count as f64),
                         16.0,
                         FontWeight::Bold,
                         Color::WHITE,
@@ -720,7 +736,7 @@ fn home_page(
                         }
                     })
                     .a11y(move |a| {
-                        a.label(res::str::home_player_count(count as f64))
+                        a.label(crate::res::str::home_player_count(count as f64))
                             .role(Role::Button)
                             .selected(move || players.get() == count)
                     })
@@ -843,6 +859,7 @@ fn game_cover(
             }
             Section::TicTacToe => tictactoe::tictactoe_page(players.get_untracked()),
             Section::Memory => memory::memory_page(players.get_untracked()),
+            Section::SameThing => samething::page(players.get_untracked()),
             Section::Moles => moles::moles_page(players.get_untracked()),
             Section::Snakes => snakes::snakes_page(players.get_untracked()),
             Section::PaintFight => paintfight::paintfight_page(players.get_untracked()),
@@ -881,6 +898,7 @@ mod catalog_tests {
             assert_eq!(supports_players(Section::Flipside, p, true), p <= 2);
             assert_eq!(supports_players(Section::TicTacToe, p, true), p <= 2);
             assert_eq!(supports_players(Section::Chess, p, true), p <= 2);
+            assert_eq!(supports_players(Section::SameThing, p, true), p <= 2);
             assert_eq!(supports_players(Section::Pool, p, true), p <= 2);
             assert_eq!(supports_players(Section::Charades, p, true), p >= 2);
             assert_eq!(supports_players(Section::FruitMerge, p, true), p == 1);
@@ -912,6 +930,7 @@ mod catalog_tests {
             assert!(!supports_players(game, 2, false));
         }
         for game in [
+            Section::SameThing,
             Section::Moles,
             Section::Snakes,
             Section::PaintFight,
@@ -943,9 +962,19 @@ mod score_format_tests {
             assert_eq!(game_resources_for_test(value), expected);
         }
     }
+    #[test]
+    fn shell_and_private_catalogs_follow_the_selected_language() {
+        day::install_locales("en", crate::res::locales::CATALOG);
+        day::locale().set("fr".into());
+        assert_eq!(fair_chess::res::str::nav_chess().format(), "Échecs");
+        assert_eq!(gamekit::res::str::gk_resume().format(), "Reprendre");
+        day::locale().set("en".into());
+        assert_eq!(fair_chess::res::str::nav_chess().format(), "Chess");
+    }
+
     fn game_resources_for_test(value: f64) -> String {
         // Fluent surrounds numeric substitutions with bidi isolates; these do not occupy space.
-        crate::res::str::party_area_percent(value)
+        gamekit::res::str::party_area_percent(value)
             .format()
             .chars()
             .filter(|c| !matches!(c, '\u{2068}' | '\u{2069}'))

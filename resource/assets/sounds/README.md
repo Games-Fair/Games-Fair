@@ -6,8 +6,10 @@ The clips listed in the table below come from six sound packs by Kenney (Kenney 
 `License.txt` says: "You may use these assets in personal and commercial projects. Credit (Kenney
 or www.kenney.nl) would be nice but is not mandatory." We credit Kenney here anyway.
 
-The original [Flipside](flipside/README.md), [Match Three](matchthree/README.md) and
-[Pipes](pipes/README.md) clips use the app’s GPL-2.0-or-later license.
+The Games Fair contributors created the synthesized effects for [Flipside](flipside/README.md),
+[Match Three](matchthree/README.md), [Pipes](pipes/README.md), Pool, and the multiplayer games.
+They are licensed under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
+The two tables below identify the CC0 packs and the clips taken from each pack.
 
 | Pack | Version | Page |
 |---|---|---|

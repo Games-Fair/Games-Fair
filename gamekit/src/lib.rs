@@ -20,6 +20,8 @@
 //! [`chrome`] is the shell every game shares: the pause menu, the results cards, the
 //! settings and how-to-play sheets, the pause button, and the haptic gate.
 
+day_localization_ui::locales!();
+
 pub mod animation;
 pub mod art;
 pub mod chrome;

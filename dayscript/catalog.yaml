@@ -7,6 +7,7 @@ flow:
   - assert_visible: { id: tile_sudoku }
   - assert_visible: { id: tile_snakes }
   - assert_visible: { id: tile_pool }
+  - assert_visible: { id: tile_samething }
   - assert_missing: { id: tile_charades }
   - tap: { id: home_players_2 }
   - pause: { secs: 0.3 }
@@ -15,11 +16,13 @@ flow:
   - assert_visible: { id: tile_charades }
   - assert_visible: { id: tile_tictactoe }
   - assert_visible: { id: tile_pool }
+  - assert_visible: { id: tile_samething }
   - tap: { id: home_players_3 }
   - pause: { secs: 0.3 }
   - assert_missing: { id: tile_flipside }
   - assert_missing: { id: tile_tictactoe }
   - assert_missing: { id: tile_pool }
+  - assert_missing: { id: tile_samething }
   - assert_visible: { id: tile_memory }
   - assert_visible: { id: tile_moles }
   - assert_visible: { id: tile_snakes }

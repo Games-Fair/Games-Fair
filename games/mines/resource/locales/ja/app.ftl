@@ -1,0 +1,31 @@
+# SPDX-License-Identifier: CC-BY-SA-4.0
+
+nav_mines = マインスイーパー
+mi_mines_left = マインスイーパー
+mi_time = 時間
+mi_flag_mode = 旗モード
+mi_flag_mode_a11y = 旗モード：タップで旗を立てます
+mi_board_a11y = マインスイーパーの盤面
+mi_swept = クリア！
+mi_boom = 爆発！
+mi_best_time = ベストタイム
+mi_new_best = 新記録達成!
+mi_try_again = もう一度
+mi_easy = やさしい
+mi_medium = ふつう
+mi_hard = むずかしい
+mi_board_detail = { $cols } × { $rows } · 地雷 { $mines } 個
+mi_choose = 盤面を選択
+mi_records = 記録
+mi_record_line = { $played } 戦 { $won } 勝
+mi_reset_records = 記録をリセット
+mi_reset_records_title = 記録をリセットしますか？
+mi_reset_records_message = マインスイーパーのベストタイムとプレイ回数をすべて永久に消去します。
+mi_help_intro = 盤面には地雷が隠れています。地雷のないマスをすべて開けばクリアです。
+mi_help_play = 遊び方
+mi_help_play_1 = • タップで開きます。**最初のタップは必ず安全**で、周囲の空間も開きます。
+mi_help_play_2 = • 数字は斜めを含む隣接マスの地雷数です。空白マスは周囲も開きます。
+mi_help_play_3 = • **長押し**で旗を立てるか、**旗モード**でタップします。旗を長押しすると外せます。
+mi_help_play_4 = • 必要な旗がそろった数字をタップすると残りの隣接マスが開きます。旗が間違っていると危険です。
+mi_help_keys = キーボード
+mi_help_keys_1 = • 矢印で移動、**Space**か**Enter**で開き、**F**で旗を付け外しします。

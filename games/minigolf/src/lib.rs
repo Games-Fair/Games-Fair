@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
+day_localization_ui::locales!();
+
 mod model;
 use day_pieces::prelude::*;
 use day_spec::TouchPhase;
-use game_resources::res;
 use gamekit::{
     board_game::{self as host, BoardGame, Feedback, circle, line, text},
     multiplayer::Vec2,
@@ -10,7 +11,7 @@ use gamekit::{
 use model::{Course, Game};
 pub const SURFACE: Color = Color::hex(0x279936);
 fn courses() -> Vec<Course> {
-    day_spec::resource(res::assets::minigolf::courses_json)
+    day_spec::resource(game_resources::res::assets::minigolf::courses_json)
         .and_then(|b| serde_json::from_slice(b.as_slice()).ok())
         .unwrap_or_else(|| vec![Course::default(); 9])
 }
@@ -171,9 +172,9 @@ impl BoardGame for Game {
     }
 }
 pub const SOUNDS: &[gamekit::chrome::Sfx] = &[
-    res::assets::sounds::buttonsoccer::wall_wav,
-    res::assets::sounds::minigolf::hole_wav,
-    res::assets::sounds::shared::tap_wav,
+    game_resources::res::assets::sounds::buttonsoccer::wall_wav,
+    game_resources::res::assets::sounds::minigolf::hole_wav,
+    game_resources::res::assets::sounds::shared::tap_wav,
 ];
 pub fn minigolf_page(p: usize) -> AnyPiece {
     host::page::<Game>(
@@ -181,8 +182,8 @@ pub fn minigolf_page(p: usize) -> AnyPiece {
         host::Config {
             key: "minigolf.v2",
             settings_key: "minigolf.settings",
-            title: res::str::nav_minigolf,
-            rules: res::str::minigolf_rules,
+            title: crate::res::str::nav_minigolf,
+            rules: crate::res::str::minigolf_rules,
             board_id: id!(minigolf_board),
             pause_id: id!(minigolf_pause),
             help_id: id!(minigolf_help_done),

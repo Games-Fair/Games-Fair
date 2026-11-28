@@ -11,7 +11,7 @@ use gamekit::chrome::{self, cues};
 use std::f64::consts::{PI, TAU};
 
 pub static STYLE: Style = Style {
-    name: "mt_theme_jewels",
+    name: crate::res::str::mt_theme_jewels,
     piece,
     tint: jewel,
     board: Board {

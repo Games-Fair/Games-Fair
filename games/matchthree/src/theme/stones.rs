@@ -11,7 +11,7 @@ use gamekit::chrome::{self, cues};
 use std::f64::consts::PI;
 
 pub static STYLE: Style = Style {
-    name: "mt_theme_stones",
+    name: crate::res::str::mt_theme_stones,
     piece,
     tint: stone,
     board: Board {

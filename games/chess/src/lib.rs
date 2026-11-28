@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
+day_localization_ui::locales!();
+
 mod art;
 mod engine;
 mod model;
@@ -7,7 +9,6 @@ use cozy_chess::{Color as Side, Move, Piece as Man, Square};
 use day_localization_ui::LocalizedText;
 use day_pieces::prelude::*;
 use day_spec::Key;
-use game_resources::res;
 use gamekit::chrome;
 use model::{End, Game, Pace, Reason, Saved, captured, destination, legal};
 use std::{
@@ -32,38 +33,38 @@ enum Overlay {
 }
 fn side(s: Side) -> LocalizedText {
     if s == Side::White {
-        res::str::chess_white()
+        crate::res::str::chess_white()
     } else {
-        res::str::chess_black()
+        crate::res::str::chess_black()
     }
 }
 fn kind(p: Man) -> LocalizedText {
     match p {
-        Man::Pawn => res::str::chess_pawn(),
-        Man::Knight => res::str::chess_knight(),
-        Man::Bishop => res::str::chess_bishop(),
-        Man::Rook => res::str::chess_rook(),
-        Man::Queen => res::str::chess_queen(),
-        Man::King => res::str::chess_king(),
+        Man::Pawn => crate::res::str::chess_pawn(),
+        Man::Knight => crate::res::str::chess_knight(),
+        Man::Bishop => crate::res::str::chess_bishop(),
+        Man::Rook => crate::res::str::chess_rook(),
+        Man::Queen => crate::res::str::chess_queen(),
+        Man::King => crate::res::str::chess_king(),
     }
 }
 fn outcome(e: End) -> LocalizedText {
-    e.winner.map_or_else(res::str::party_draw, |i| {
-        res::str::chess_wins(side(Side::ALL[i]).format())
+    e.winner.map_or_else(gamekit::res::str::party_draw, |i| {
+        crate::res::str::chess_wins(side(Side::ALL[i]).format())
     })
 }
 fn reason(r: Reason) -> LocalizedText {
     match r {
-        Reason::Mate => res::str::chess_mate(),
-        Reason::Stalemate => res::str::chess_stalemate(),
-        Reason::Dead => res::str::chess_dead(),
-        Reason::Repetition => res::str::chess_three(),
-        Reason::Fivefold => res::str::chess_five(),
-        Reason::Fifty => res::str::chess_fifty(),
-        Reason::SeventyFive => res::str::chess_seventyfive(),
-        Reason::Flag => res::str::chess_flag(),
-        Reason::Agreement => res::str::chess_agreed(),
-        Reason::Resigned => res::str::chess_resigned(),
+        Reason::Mate => crate::res::str::chess_mate(),
+        Reason::Stalemate => crate::res::str::chess_stalemate(),
+        Reason::Dead => crate::res::str::chess_dead(),
+        Reason::Repetition => crate::res::str::chess_three(),
+        Reason::Fivefold => crate::res::str::chess_five(),
+        Reason::Fifty => crate::res::str::chess_fifty(),
+        Reason::SeventyFive => crate::res::str::chess_seventyfive(),
+        Reason::Flag => crate::res::str::chess_flag(),
+        Reason::Agreement => crate::res::str::chess_agreed(),
+        Reason::Resigned => crate::res::str::chess_resigned(),
     }
 }
 #[derive(Clone, Copy)]
@@ -124,10 +125,16 @@ impl Ui {
         let (cue, clip) = match (e.winner, lost) {
             (None, _) => (
                 chrome::cues::MEDIUM_BEAT,
-                res::assets::sounds::shared::pluck_wav,
+                game_resources::res::assets::sounds::shared::pluck_wav,
             ),
-            (_, true) => (chrome::LETDOWN, res::assets::sounds::shared::letdown_wav),
-            _ => (chrome::CELEBRATE, res::assets::sounds::shared::success_wav),
+            (_, true) => (
+                chrome::LETDOWN,
+                game_resources::res::assets::sounds::shared::letdown_wav,
+            ),
+            _ => (
+                chrome::CELEBRATE,
+                game_resources::res::assets::sounds::shared::success_wav,
+            ),
         };
         self.feedback(cue, clip);
         self.repaint.notify();
@@ -201,15 +208,15 @@ impl Ui {
         if let Some(e) = g.saved.end {
             outcome(e)
         } else if self.claiming.get() {
-            res::str::chess_intended()
+            crate::res::str::chess_intended()
         } else if self.declined.get() {
-            res::str::chess_declined()
+            crate::res::str::chess_declined()
         } else if !g.board.checkers().is_empty() {
-            res::str::chess_check(s)
+            crate::res::str::chess_check(s)
         } else if self.computer() {
-            res::str::chess_thinking()
+            crate::res::str::chess_thinking()
         } else {
-            res::str::chess_turn(s)
+            crate::res::str::chess_turn(s)
         }
         .format()
     }
@@ -220,13 +227,13 @@ impl Ui {
         let occupant = g
             .board
             .piece_on(sq)
-            .map_or_else(res::str::chess_empty, |p| {
-                res::str::chess_piece(res::str::ChessPiece {
+            .map_or_else(crate::res::str::chess_empty, |p| {
+                crate::res::str::chess_piece(crate::res::str::ChessPiece {
                     side: side(g.board.color_on(sq).expect("occupied square")).format(),
                     kind: kind(p).format(),
                 })
             });
-        res::str::chess_square(res::str::ChessSquare {
+        crate::res::str::chess_square(crate::res::str::ChessSquare {
             square: sq.to_string(),
             occupant: occupant.format(),
         })
@@ -340,19 +347,22 @@ impl Ui {
             let (pattern, clip) = if check {
                 (
                     chrome::cues::WARNING_BEAT,
-                    res::assets::sounds::shared::hint_wav,
+                    game_resources::res::assets::sounds::shared::hint_wav,
                 )
             } else if taken.is_some() {
-                (chrome::THUD, res::assets::sounds::shared::thud_wav)
+                (
+                    chrome::THUD,
+                    game_resources::res::assets::sounds::shared::thud_wav,
+                )
             } else if rook.is_some() || m.promotion.is_some() {
                 (
                     chrome::cues::SUCCESS_BEAT,
-                    res::assets::sounds::shared::pluck_wav,
+                    game_resources::res::assets::sounds::shared::pluck_wav,
                 )
             } else {
                 (
                     chrome::cues::LIGHT_BEAT,
-                    res::assets::sounds::shared::tap_wav,
+                    game_resources::res::assets::sounds::shared::tap_wav,
                 )
             };
             self.feedback(pattern, clip);
@@ -530,7 +540,9 @@ pub fn page(preset: Option<usize>) -> AnyPiece {
     });
     opponent(&ui);
     let u = ui.clone();
-    let header = chrome::game_header(res::str::nav_chess(), id!(chess_pause), move || u.pause());
+    let header = chrome::game_header(crate::res::str::nav_chess(), id!(chess_pause), move || {
+        u.pause()
+    });
     let u = ui.clone();
     let info = label(move || u.status())
         .font(Font::Headline)
@@ -549,7 +561,7 @@ pub fn page(preset: Option<usize>) -> AnyPiece {
             if g.notation.is_empty() {
                 String::new()
             } else {
-                res::str::chess_last(g.notation.clone()).format()
+                crate::res::str::chess_last(g.notation.clone()).format()
             }
         }
     })
@@ -598,8 +610,8 @@ pub fn page(preset: Option<usize>) -> AnyPiece {
 fn menu(ui: Rc<Ui>, o: Overlay) -> AnyPiece {
     if o == Overlay::Help {
         return chrome::instructions_card(
-            res::str::nav_chess(),
-            vec![chrome::Help::Para(res::str::chess_help())],
+            crate::res::str::nav_chess(),
+            vec![chrome::Help::Para(crate::res::str::chess_help())],
             id!(chess_help_done),
             move || ui.show(ui.back.get()),
         );
@@ -618,14 +630,14 @@ fn menu(ui: Rc<Ui>, o: Overlay) -> AnyPiece {
     };
     match o {
         Overlay::Setup => {
-            items.push(chrome::card_title(res::str::chess_setup(), BRASS));
+            items.push(chrome::card_title(crate::res::str::chess_setup(), BRASS));
             if ui.desktop {
                 items.push(
                     picker(
                         ui.players,
                         [
-                            (1, res::str::party_computer()),
-                            (2, res::str::fs_two_players()),
+                            (1, gamekit::res::str::party_computer()),
+                            (2, gamekit::res::str::gk_two_players()),
                         ],
                     )
                     .segmented()
@@ -634,22 +646,34 @@ fn menu(ui: Rc<Ui>, o: Overlay) -> AnyPiece {
                 );
             }
             for (p, t, id) in [
-                (Pace::Untimed, res::str::chess_untimed(), id!(chess_untimed)),
-                (Pace::Blitz, res::str::chess_blitz(), id!(chess_blitz)),
-                (Pace::Rapid, res::str::chess_rapid(), id!(chess_rapid)),
+                (
+                    Pace::Untimed,
+                    crate::res::str::chess_untimed(),
+                    id!(chess_untimed),
+                ),
+                (
+                    Pace::Blitz,
+                    crate::res::str::chess_blitz(),
+                    id!(chess_blitz),
+                ),
+                (
+                    Pace::Rapid,
+                    crate::res::str::chess_rapid(),
+                    id!(chess_rapid),
+                ),
             ] {
                 let u = ui.clone();
                 items.push(chrome::menu_button(t, JADE, id, move || u.start(p)));
             }
             items.push(go(
-                res::str::gk_instructions(),
+                gamekit::res::str::gk_instructions(),
                 id!(chess_help),
                 chrome::SLATE,
                 Overlay::Help,
             ));
             if ui.started.get() {
                 items.push(action(
-                    res::str::gk_cancel(),
+                    gamekit::res::str::gk_cancel(),
                     id!(chess_cancel),
                     chrome::SLATE,
                     |u| {
@@ -665,9 +689,9 @@ fn menu(ui: Rc<Ui>, o: Overlay) -> AnyPiece {
             }
         }
         Overlay::Pause => {
-            items.push(chrome::card_title(res::str::gk_paused(), BRASS));
+            items.push(chrome::card_title(gamekit::res::str::gk_paused(), BRASS));
             items.push(action(
-                res::str::gk_resume(),
+                gamekit::res::str::gk_resume(),
                 id!(chess_resume),
                 JADE,
                 Ui::resume,
@@ -676,7 +700,7 @@ fn menu(ui: Rc<Ui>, o: Overlay) -> AnyPiece {
                 let g = ui.game.borrow();
                 if g.claim().is_some() || legal(&g.board).iter().any(|&m| g.intended(m).is_some()) {
                     items.push(action(
-                        res::str::chess_claim(),
+                        crate::res::str::chess_claim(),
                         id!(chess_claim),
                         JADE,
                         |u| {
@@ -694,7 +718,7 @@ fn menu(ui: Rc<Ui>, o: Overlay) -> AnyPiece {
                 }
                 if g.saved.moves.len() >= 2 {
                     items.push(action(
-                        res::str::chess_offer(),
+                        crate::res::str::chess_offer(),
                         id!(chess_offer),
                         chrome::SLATE,
                         |u| {
@@ -711,26 +735,26 @@ fn menu(ui: Rc<Ui>, o: Overlay) -> AnyPiece {
                     ));
                 }
                 items.push(go(
-                    res::str::chess_resign(),
+                    crate::res::str::chess_resign(),
                     id!(chess_resign),
                     chrome::SLATE,
                     Overlay::Resign,
                 ));
             }
             items.push(go(
-                res::str::gk_settings(),
+                gamekit::res::str::gk_settings(),
                 id!(chess_settings),
                 chrome::SLATE,
                 Overlay::Settings,
             ));
             items.push(go(
-                res::str::gk_instructions(),
+                gamekit::res::str::gk_instructions(),
                 id!(chess_help),
                 chrome::SLATE,
                 Overlay::Help,
             ));
             items.push(go(
-                res::str::gk_new_game(),
+                gamekit::res::str::gk_new_game(),
                 id!(chess_new),
                 chrome::SLATE,
                 Overlay::Setup,
@@ -741,18 +765,18 @@ fn menu(ui: Rc<Ui>, o: Overlay) -> AnyPiece {
             let offer = o == Overlay::Offer;
             items.push(chrome::card_title(
                 if offer {
-                    res::str::chess_offer_question()
+                    crate::res::str::chess_offer_question()
                 } else {
-                    res::str::chess_resign()
+                    crate::res::str::chess_resign()
                 },
                 BRASS,
             ));
             let u = ui.clone();
             items.push(chrome::menu_button(
                 if offer {
-                    res::str::chess_accept()
+                    crate::res::str::chess_accept()
                 } else {
-                    res::str::chess_resign()
+                    crate::res::str::chess_resign()
                 },
                 JADE,
                 id!(chess_confirm),
@@ -767,9 +791,9 @@ fn menu(ui: Rc<Ui>, o: Overlay) -> AnyPiece {
             ));
             items.push(action(
                 if offer {
-                    res::str::chess_decline()
+                    crate::res::str::chess_decline()
                 } else {
-                    res::str::gk_cancel()
+                    gamekit::res::str::gk_cancel()
                 },
                 id!(chess_cancel),
                 chrome::SLATE,
@@ -777,30 +801,33 @@ fn menu(ui: Rc<Ui>, o: Overlay) -> AnyPiece {
             ));
         }
         Overlay::Settings => {
-            items.push(chrome::card_title(res::str::gk_settings(), BRASS));
+            items.push(chrome::card_title(gamekit::res::str::gk_settings(), BRASS));
             items.push(chrome::setting_row(
-                res::str::gk_sounds(),
+                gamekit::res::str::gk_sounds(),
                 toggle(ui.sounds).any(),
             ));
             items.push(chrome::setting_row(
-                res::str::gk_vibrations(),
+                gamekit::res::str::gk_vibrations(),
                 toggle(ui.vibrations).any(),
             ));
             if ui.game.borrow().saved.players == 2 {
                 items.push(chrome::setting_row(
-                    res::str::chess_flip(),
+                    crate::res::str::chess_flip(),
                     toggle(ui.flip).id(id!(chess_flip_board)).any(),
                 ));
             }
             items.push(go(
-                res::str::gk_done(),
+                gamekit::res::str::gk_done(),
                 id!(chess_done),
                 JADE,
                 Overlay::Pause,
             ));
         }
         Overlay::Promotion => {
-            items.push(chrome::card_title(res::str::chess_promotion(), BRASS));
+            items.push(chrome::card_title(
+                crate::res::str::chess_promotion(),
+                BRASS,
+            ));
             for (p, id) in [
                 (Man::Queen, id!(chess_queen)),
                 (Man::Rook, id!(chess_rook)),
@@ -823,7 +850,16 @@ fn menu(ui: Rc<Ui>, o: Overlay) -> AnyPiece {
         }
         Overlay::Result => {
             let e = ui.game.borrow().saved.end.expect("result overlay");
-            items.push(chrome::card_title(outcome(e), BRASS));
+            items.push(gamekit::multiplayer::result_banner(
+                outcome(e),
+                e.winner.map(|w| {
+                    if w == Side::White as usize {
+                        Color::hex(0xEEE5CF)
+                    } else {
+                        Color::hex(0x3C4656)
+                    }
+                }),
+            ));
             items.push(
                 label(reason(e.reason))
                     .color(chrome::TEXT)
@@ -831,7 +867,7 @@ fn menu(ui: Rc<Ui>, o: Overlay) -> AnyPiece {
                     .any(),
             );
             items.push(go(
-                res::str::gk_play_again(),
+                gamekit::res::str::gk_play_again(),
                 id!(chess_again),
                 JADE,
                 Overlay::Setup,

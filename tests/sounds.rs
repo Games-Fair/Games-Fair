@@ -19,6 +19,7 @@ const GAMES: &[(&str, &[Sfx])] = &[
     ("impostor", impostor::SOUNDS),
     ("memory", memory::SOUNDS),
     ("moles", moles::SOUNDS),
+    ("samething", samething::SOUNDS),
     ("snakes", snakes::SOUNDS),
     ("pool", pool::SOUNDS),
     ("tictactoe", &[]),

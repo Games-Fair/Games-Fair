@@ -23,6 +23,7 @@ fn name_of(path: &Path) -> String {
 }
 
 fn main() {
+    day_build::generate_locales().expect("game translations");
     let root =
         PathBuf::from(std::env::var("CARGO_MANIFEST_DIR").expect("cargo sets this")).join("words");
     println!("cargo:rerun-if-changed=words");

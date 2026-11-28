@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
+day_localization_ui::locales!();
+
 use day_localization_ui::LocalizedText;
 use day_pieces::prelude::*;
 use day_spec::Key;
-use game_resources::res;
 use gamekit::chrome::{self, Help};
 use gamekit::multiplayer::{self as party_ui, PlayerState};
 use std::{
@@ -57,9 +58,9 @@ impl Ui {
     }
     fn feedback(&self, success: bool) {
         let clip = if success {
-            res::assets::sounds::memory::pair_wav
+            game_resources::res::assets::sounds::memory::pair_wav
         } else {
-            res::assets::sounds::memory::flip_wav
+            game_resources::res::assets::sounds::memory::flip_wav
         };
         chrome::sound(self.sounds.get_untracked(), &clip, 0.7);
         chrome::haptic_pattern(
@@ -100,7 +101,7 @@ impl Ui {
             chrome::haptic_pattern(self.vibrations.get_untracked(), chrome::cues::WARNING_BEAT);
             chrome::sound(
                 self.sounds.get_untracked(),
-                &res::assets::sounds::memory::flip_wav,
+                &game_resources::res::assets::sounds::memory::flip_wav,
                 0.7,
             );
         } else {
@@ -125,18 +126,18 @@ impl Ui {
     }
     fn player(&self, i: usize) -> LocalizedText {
         if self.players.get_untracked() == 1 && i == 1 {
-            res::str::party_computer()
+            gamekit::res::str::party_computer()
         } else {
-            res::str::party_player((i + 1) as f64)
+            gamekit::res::str::party_player((i + 1) as f64)
         }
     }
     fn outcome(&self) -> LocalizedText {
         let g = self.game.borrow();
         let winners = g.winners();
         if winners.len() != 1 {
-            res::str::party_draw()
+            gamekit::res::str::party_draw()
         } else {
-            res::str::party_wins(self.player(winners[0]).format())
+            gamekit::res::str::party_wins(self.player(winners[0]).format())
         }
     }
     fn active_player(&self) -> Option<usize> {
@@ -150,7 +151,7 @@ impl Ui {
         if g.finished {
             self.outcome().format()
         } else {
-            res::str::party_turn(self.player(g.turn).format()).format()
+            gamekit::res::str::party_turn(self.player(g.turn).format()).format()
         }
     }
     fn selection(&self) -> String {
@@ -158,13 +159,13 @@ impl Ui {
         let g = self.game.borrow();
         let i = self.cursor.get();
         let state = if g.matched[i] {
-            res::str::party_matched()
+            crate::res::str::party_matched()
         } else if g.first == Some(i) || g.second == Some(i) {
-            res::str::party_card_value(f64::from(g.cells[i] + 1))
+            crate::res::str::party_card_value(f64::from(g.cells[i] + 1))
         } else {
-            res::str::party_hidden()
+            crate::res::str::party_hidden()
         };
-        res::str::party_selection(res::str::PartySelection {
+        gamekit::res::str::party_selection(gamekit::res::str::PartySelection {
             row: cell_position(i).1 + 1.0,
             column: cell_position(i).0.floor() + 1.0,
             state: state.format(),
@@ -271,7 +272,7 @@ pub fn memory_page(players: usize) -> AnyPiece {
     let u = ui.clone();
     let tint = ui.clone();
     let header = party_ui::header(
-        res::str::nav_memory(),
+        crate::res::str::nav_memory(),
         id!(memory_pause),
         move || u.pause(),
         move || tint.active_player(),
@@ -287,8 +288,8 @@ pub fn memory_page(players: usize) -> AnyPiece {
             .id(id!(memory_status)),
         scores(ui.clone()).id(id!(memory_scores)).any(),
     ))
-    .spacing(4.0)
-    .padding(8.0)
+    .spacing(2.0)
+    .padding(Insets::horizontal(6.0))
     .grow(Dimension::Width)
     .any();
     let u = ui.clone();
@@ -350,7 +351,7 @@ pub fn memory_page(players: usize) -> AnyPiece {
             if collecting {
                 chrome::sound(
                     step.sounds.get_untracked(),
-                    &res::assets::sounds::memory::collect_wav,
+                    &game_resources::res::assets::sounds::memory::collect_wav,
                     0.5,
                 );
             }
@@ -405,11 +406,11 @@ fn scores(ui: Rc<Ui>) -> AnyPiece {
                     } else {
                         PlayerState::Waiting
                     };
-                    let value = res::str::party_count(scores[i] as f64);
+                    let value = gamekit::res::str::party_count(scores[i] as f64);
                     party_ui::score_card(
                         ui.player(i),
                         value,
-                        res::str::party_count(88.0),
+                        gamekit::res::str::party_count(88.0),
                         i,
                         state,
                         Some(scores[i] as f64 / 15.0),
@@ -424,8 +425,8 @@ fn scores(ui: Rc<Ui>) -> AnyPiece {
     .any()
 }
 fn board(ui: Rc<Ui>) -> AnyPiece {
-    let faces = gamekit::sprites::load(res::assets::memory::faces_png);
-    let back = gamekit::sprites::load(res::assets::memory::back_png);
+    let faces = gamekit::sprites::load(game_resources::res::assets::memory::faces_png);
+    let back = gamekit::sprites::load(game_resources::res::assets::memory::back_png);
     let d = ui.clone();
     let t = ui.clone();
     let k = ui.clone();
@@ -435,7 +436,7 @@ fn board(ui: Rc<Ui>) -> AnyPiece {
         d.size.set(size);
         draw_board(draw, size, &d, [faces.get().as_ref(), back.get().as_ref()]);
         if d.game.borrow().finished {
-            party_art::confetti(draw, size, d.finish_age.get());
+            party_art::finish(draw, size, d.finish_age.get(), &d.game.borrow().winners());
         }
     })
     .on_tap_at(move |p| {
@@ -456,7 +457,7 @@ fn board(ui: Rc<Ui>) -> AnyPiece {
     .on_key(move |e| k.key(e.key))
     .focused(ui.focus)
     .a11y(move |a11y| {
-        a11y.label(res::str::party_board())
+        a11y.label(gamekit::res::str::party_board())
             .value(move || a.selection())
     })
     .id(id!(memory_board))
@@ -575,10 +576,10 @@ fn draw_board(d: &mut Draw, size: Size, ui: &Ui, art: [Option<&day_core::Bitmap>
 fn overlay_card(ui: Rc<Ui>, overlay: Overlay) -> AnyPiece {
     if overlay == Overlay::Help {
         return chrome::instructions_card(
-            res::str::nav_memory(),
+            crate::res::str::nav_memory(),
             vec![
-                Help::Para(res::str::party_memory_rules()),
-                Help::Para(res::str::party_controls()),
+                Help::Para(crate::res::str::party_memory_rules()),
+                Help::Para(gamekit::res::str::party_controls()),
             ],
             id!(memory_help_done),
             move || ui.show(ui.back.get()),
@@ -593,17 +594,20 @@ fn overlay_card(ui: Rc<Ui>, overlay: Overlay) -> AnyPiece {
     };
     match overlay {
         Overlay::Pause => {
-            items.push(chrome::card_title(res::str::gk_paused(), Color::WHITE));
+            items.push(chrome::card_title(
+                gamekit::res::str::gk_paused(),
+                Color::WHITE,
+            ));
             let u = ui.clone();
             items.push(chrome::menu_button(
-                res::str::gk_resume(),
+                gamekit::res::str::gk_resume(),
                 chrome::GREEN,
                 id!(memory_resume),
                 move || u.show(Overlay::None),
             ));
             let u = ui.clone();
             items.push(chrome::menu_button(
-                res::str::gk_new_game(),
+                gamekit::res::str::gk_new_game(),
                 chrome::BLUE,
                 id!(memory_new_game),
                 move || {
@@ -612,13 +616,13 @@ fn overlay_card(ui: Rc<Ui>, overlay: Overlay) -> AnyPiece {
                 },
             ));
             items.push(action(
-                res::str::gk_settings(),
+                gamekit::res::str::gk_settings(),
                 chrome::SLATE,
                 id!(memory_settings),
                 Overlay::Settings,
             ));
             items.push(action(
-                res::str::gk_instructions(),
+                gamekit::res::str::gk_instructions(),
                 chrome::INDIGO,
                 id!(memory_instructions),
                 Overlay::Help,
@@ -626,28 +630,34 @@ fn overlay_card(ui: Rc<Ui>, overlay: Overlay) -> AnyPiece {
             items.push(chrome::close_game_button(chrome::RED, id!(memory_quit)));
         }
         Overlay::Settings => {
-            items.push(chrome::card_title(res::str::gk_settings(), Color::WHITE));
+            items.push(chrome::card_title(
+                gamekit::res::str::gk_settings(),
+                Color::WHITE,
+            ));
             items.push(chrome::setting_row(
-                res::str::gk_sounds(),
+                gamekit::res::str::gk_sounds(),
                 toggle(ui.sounds).id(id!(memory_sounds)).any(),
             ));
             items.push(chrome::setting_row(
-                res::str::gk_vibrations(),
+                gamekit::res::str::gk_vibrations(),
                 toggle(ui.vibrations).id(id!(memory_vibrations)).any(),
             ));
             let u = ui.clone();
             items.push(chrome::menu_button(
-                res::str::gk_done(),
+                gamekit::res::str::gk_done(),
                 chrome::GREEN,
                 id!(memory_done),
                 move || u.show(u.back.get()),
             ));
         }
         Overlay::Result => {
-            items.push(chrome::card_title(ui.outcome(), chrome::GOLD));
+            items.push(party_ui::result_banner(
+                ui.outcome(),
+                party_ui::winner_color(&ui.game.borrow().winners()),
+            ));
             items.push(scores(ui.clone()));
             items.push(
-                label(res::str::party_round_wins())
+                label(gamekit::res::str::party_round_wins())
                     .color(chrome::TEXT)
                     .font(Font::Caption)
                     .any(),
@@ -656,10 +666,12 @@ fn overlay_card(ui: Rc<Ui>, overlay: Overlay) -> AnyPiece {
             items.push(
                 row((0..ui.game.borrow().players.max(2))
                     .map(|i| {
-                        label(res::str::party_series_score(res::str::PartySeriesScore {
-                            player: ui.player(i).format(),
-                            wins: wins[i] as f64,
-                        }))
+                        label(gamekit::res::str::party_series_score(
+                            gamekit::res::str::PartySeriesScore {
+                                player: ui.player(i).format(),
+                                wins: wins[i] as f64,
+                            },
+                        ))
                         .font(Font::Caption)
                         .color(COLORS[i])
                         .any()
@@ -671,14 +683,14 @@ fn overlay_card(ui: Rc<Ui>, overlay: Overlay) -> AnyPiece {
             );
             let u = ui.clone();
             items.push(chrome::menu_button(
-                res::str::gk_play_again(),
+                gamekit::res::str::gk_play_again(),
                 chrome::GREEN,
                 id!(memory_play_again),
                 move || u.start(),
             ));
             let u = ui.clone();
             items.push(chrome::menu_button(
-                res::str::gk_new_game(),
+                gamekit::res::str::gk_new_game(),
                 chrome::BLUE,
                 id!(memory_change_players),
                 move || {
@@ -698,7 +710,7 @@ fn overlay_card(ui: Rc<Ui>, overlay: Overlay) -> AnyPiece {
         .any()
 }
 pub fn memory_preview() -> AnyPiece {
-    let banner = gamekit::sprites::load(res::assets::memory::banner_png);
+    let banner = gamekit::sprites::load(game_resources::res::assets::memory::banner_png);
     canvas(move |d, s| {
         d.fill(Shape::Rect(Rect::new(0.0, 0.0, s.width, s.height)), SURFACE);
         if let Some(b) = banner.get() {
@@ -710,7 +722,7 @@ pub fn memory_preview() -> AnyPiece {
 }
 
 pub const SOUNDS: &[chrome::Sfx] = &[
-    res::assets::sounds::memory::flip_wav,
-    res::assets::sounds::memory::pair_wav,
-    res::assets::sounds::memory::collect_wav,
+    game_resources::res::assets::sounds::memory::flip_wav,
+    game_resources::res::assets::sounds::memory::pair_wav,
+    game_resources::res::assets::sounds::memory::collect_wav,
 ];

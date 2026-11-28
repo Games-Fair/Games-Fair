@@ -54,7 +54,7 @@ pub const SOUNDS: &[Sfx] = &[
 /// Everything a theme decides.
 pub struct Style {
     /// The Fluent key of the theme's name in Settings.
-    pub name: &'static str,
+    pub name: fn() -> day_localization_ui::LocalizedText,
     /// Draw one piece, plain or special, centered at (x, y) with radius `r`.
     pub piece: fn(&mut Draw, Candy, f64, f64, f64, Look),
     /// The color of piece `i`'s particles and flashes.
@@ -133,7 +133,7 @@ mod tests {
                 assert!(
                     SOUNDS.contains(&sound),
                     "a {} clip is missing from SOUNDS",
-                    theme.style().name
+                    (theme.style().name)().format()
                 );
             }
         }

@@ -3,10 +3,11 @@
 //! frame clock (https://daybrite.dev/docs/canvas). A composite Day piece: pure composition over
 //! `day_pieces`. Tap rotates, horizontal drag shifts, downward drag soft-drops.
 
+day_localization_ui::locales!();
+
 use std::cell::RefCell;
 use std::rc::Rc;
 
-use day_localization_ui::tr;
 use day_pieces::prelude::*;
 use day_spec::Key;
 use gamekit::chrome::cues::{self, with};
@@ -524,10 +525,10 @@ impl Game {
         // blue, fading out over its last third above the bottom of the well.
         if let Some((n, life)) = self.clear_popup {
             let text = match n {
-                1 => tr("st_clear_single"),
-                2 => tr("st_clear_double"),
-                3 => tr("st_clear_triple"),
-                _ => tr("st_clear_sirtet"),
+                1 => crate::res::str::st_clear_single(),
+                2 => crate::res::str::st_clear_double(),
+                3 => crate::res::str::st_clear_triple(),
+                _ => crate::res::str::st_clear_sirtet(),
             }
             .format();
             let a = (life / (CLEAR_POPUP_LIFE / 3.0)).clamp(0.0, 1.0);
@@ -570,7 +571,7 @@ impl Game {
                 Color::rgba(0.0, 0.0, 0.05, 0.6),
             );
             d.text(
-                &tr("st_game_over").format(),
+                &crate::res::str::st_game_over().format(),
                 Point::new(sz.width / 2.0, sz.height / 2.0 - 16.0),
                 TextStyle {
                     size: 32.0,
@@ -873,7 +874,7 @@ pub fn sirtet_page() -> AnyPiece {
         )
     };
     let pu = ui.clone();
-    let header = chrome::game_header(tr("nav_sirtet"), id!(st_pause), move || {
+    let header = chrome::game_header(crate::res::str::nav_sirtet(), id!(st_pause), move || {
         pu.pause();
         pu.cue(&cues::SELECT);
     });
@@ -890,7 +891,7 @@ pub fn sirtet_page() -> AnyPiece {
 fn info_bar(ui: Rc<Ui>) -> AnyPiece {
     let (su, lu, nu, pu) = (ui.clone(), ui.clone(), ui.clone(), ui.clone());
     let score = chrome::info_stat(
-        tr("gk_score"),
+        gamekit::res::str::gk_score(),
         move || {
             su.repaint.track();
             su.game.borrow().score.to_string()
@@ -901,7 +902,7 @@ fn info_bar(ui: Rc<Ui>) -> AnyPiece {
     .min_width(72.0)
     .any();
     let level = chrome::info_stat(
-        tr("st_level"),
+        crate::res::str::st_level(),
         move || {
             lu.repaint.track();
             lu.game.borrow().level().to_string()
@@ -911,7 +912,7 @@ fn info_bar(ui: Rc<Ui>) -> AnyPiece {
     )
     .any();
     let lines = chrome::info_stat(
-        tr("st_lines"),
+        crate::res::str::st_lines(),
         move || {
             nu.repaint.track();
             nu.game.borrow().lines.to_string()
@@ -923,7 +924,7 @@ fn info_bar(ui: Rc<Ui>) -> AnyPiece {
     // The preview is the fourth readout, captioned like the three beside it so it sits on the
     // same baseline and takes an equal share of the row instead of hanging off its end.
     let next = column((
-        chrome::info_caption(tr("st_next")),
+        chrome::info_caption(crate::res::str::st_next()),
         canvas(move |d, sz| {
             pu.repaint.track();
             let kind = pu.game.borrow().next;
@@ -938,7 +939,7 @@ fn info_bar(ui: Rc<Ui>) -> AnyPiece {
                 );
             }
         })
-        .a11y(|a| a.label(tr("st_next_a11y")))
+        .a11y(|a| a.label(crate::res::str::st_next_a11y()))
         .id(id!(st_next))
         .frame(64.0, 28.0),
     ))
@@ -1000,24 +1001,27 @@ fn pause_menu(ui: Rc<Ui>) -> AnyPiece {
     let (u1, u2, u3, u4) = (ui.clone(), ui.clone(), ui.clone(), ui.clone());
     chrome::card(
         column((
-            chrome::card_title(tr("gk_paused"), Color::WHITE),
-            chrome::menu_button(tr("gk_resume"), chrome::GREEN, id!(st_resume), move || {
-                u1.show(Overlay::None)
-            }),
+            chrome::card_title(gamekit::res::str::gk_paused(), Color::WHITE),
             chrome::menu_button(
-                tr("gk_new_game"),
+                gamekit::res::str::gk_resume(),
+                chrome::GREEN,
+                id!(st_resume),
+                move || u1.show(Overlay::None),
+            ),
+            chrome::menu_button(
+                gamekit::res::str::gk_new_game(),
                 chrome::BLUE,
                 id!(st_new_game),
                 move || u2.new_game(),
             ),
             chrome::menu_button(
-                tr("gk_settings"),
+                gamekit::res::str::gk_settings(),
                 chrome::SLATE,
                 id!(st_settings),
                 move || u3.show(Overlay::Settings),
             ),
             chrome::menu_button(
-                tr("gk_instructions"),
+                gamekit::res::str::gk_instructions(),
                 chrome::INDIGO,
                 id!(st_instructions),
                 move || u4.show(Overlay::Instructions),
@@ -1039,7 +1043,7 @@ fn game_over_card(ui: Rc<Ui>) -> AnyPiece {
     let record = when(
         move || score >= best && score > 0,
         || {
-            label(tr("gk_new_high_score"))
+            label(gamekit::res::str::gk_new_high_score())
                 .font(Font::Title3)
                 .bold()
                 .color(chrome::GOLD)
@@ -1048,9 +1052,9 @@ fn game_over_card(ui: Rc<Ui>) -> AnyPiece {
     let u = ui;
     chrome::card(
         column((
-            chrome::card_title(tr("gk_game_over"), Color::WHITE),
+            chrome::card_title(gamekit::res::str::gk_game_over(), Color::WHITE),
             chrome::stat(
-                tr("gk_score"),
+                gamekit::res::str::gk_score(),
                 score.to_string(),
                 Font::LargeTitle,
                 chrome::GOLD,
@@ -1058,21 +1062,21 @@ fn game_over_card(ui: Rc<Ui>) -> AnyPiece {
             ),
             row((
                 chrome::stat(
-                    tr("st_level"),
+                    crate::res::str::st_level(),
                     level.to_string(),
                     Font::Title3,
                     Color::WHITE,
                     id!(st_final_level),
                 ),
                 chrome::stat(
-                    tr("st_lines"),
+                    crate::res::str::st_lines(),
                     lines.to_string(),
                     Font::Title3,
                     Color::WHITE,
                     id!(st_final_lines),
                 ),
                 chrome::stat(
-                    tr("gk_best"),
+                    gamekit::res::str::gk_best(),
                     best.to_string(),
                     Font::Title3,
                     Color::WHITE,
@@ -1082,7 +1086,7 @@ fn game_over_card(ui: Rc<Ui>) -> AnyPiece {
             .spacing(Space::XL),
             record,
             chrome::menu_button(
-                tr("gk_play_again"),
+                gamekit::res::str::gk_play_again(),
                 chrome::BLUE,
                 id!(st_play_again),
                 move || u.new_game(),
@@ -1097,14 +1101,14 @@ fn game_over_card(ui: Rc<Ui>) -> AnyPiece {
 }
 
 fn settings_card(ui: Rc<Ui>) -> AnyPiece {
-    let reset = button(tr("gk_reset_high_score"))
+    let reset = button(gamekit::res::str::gk_reset_high_score())
         .tint(chrome::RED)
         .action(|| {
             day_core::task(async {
-                let sure = Alert::new(tr("gk_reset_high_score_title"))
-                    .message(tr("gk_reset_high_score_message"))
-                    .destructive(tr("gk_reset_confirm"), true)
-                    .cancel(tr("gk_cancel"))
+                let sure = Alert::new(gamekit::res::str::gk_reset_high_score_title())
+                    .message(gamekit::res::str::gk_reset_high_score_message())
+                    .destructive(gamekit::res::str::gk_reset_confirm(), true)
+                    .cancel(gamekit::res::str::gk_cancel())
                     .present()
                     .await;
                 if sure == Some(true) {
@@ -1116,19 +1120,22 @@ fn settings_card(ui: Rc<Ui>) -> AnyPiece {
     let done = ui.clone();
     chrome::card(
         column((
-            label(tr("gk_settings"))
+            label(gamekit::res::str::gk_settings())
                 .font(Font::Title2)
                 .bold()
                 .color(Color::WHITE),
-            chrome::section_heading(tr("nav_sirtet")),
-            chrome::setting_row(tr("gk_sounds"), toggle(ui.sounds).id(id!(st_sounds)).any()),
+            chrome::section_heading(crate::res::str::nav_sirtet()),
             chrome::setting_row(
-                tr("gk_vibrations"),
+                gamekit::res::str::gk_sounds(),
+                toggle(ui.sounds).id(id!(st_sounds)).any(),
+            ),
+            chrome::setting_row(
+                gamekit::res::str::gk_vibrations(),
                 toggle(ui.vibrations).id(id!(st_vibrations)).any(),
             ),
-            chrome::section_heading(tr("gk_data")),
+            chrome::section_heading(gamekit::res::str::gk_data()),
             reset,
-            button(tr("gk_done"))
+            button(gamekit::res::str::gk_done())
                 .prominent()
                 .action(move || done.show(Overlay::Pause))
                 .id(id!(st_done)),
@@ -1143,20 +1150,20 @@ fn settings_card(ui: Rc<Ui>) -> AnyPiece {
 fn instructions_card(ui: Rc<Ui>) -> AnyPiece {
     let live = ui.game.borrow().score > 0 && !ui.game.borrow().game_over;
     chrome::instructions_card(
-        tr("nav_sirtet"),
+        crate::res::str::nav_sirtet(),
         vec![
-            Help::Para(tr("st_help_intro")),
-            Help::Heading(tr("st_help_play")),
-            Help::Para(tr("st_help_play_1")),
-            Help::Para(tr("st_help_play_2")),
-            Help::Para(tr("st_help_play_3")),
-            Help::Heading(tr("st_help_lines")),
-            Help::Para(tr("st_help_lines_1")),
-            Help::Para(tr("st_help_lines_2")),
-            Help::Heading(tr("st_help_levels")),
-            Help::Para(tr("st_help_levels_1")),
-            Help::Heading(tr("gk_game_over_heading")),
-            Help::Para(tr("st_help_over_1")),
+            Help::Para(crate::res::str::st_help_intro()),
+            Help::Heading(crate::res::str::st_help_play()),
+            Help::Para(crate::res::str::st_help_play_1()),
+            Help::Para(crate::res::str::st_help_play_2()),
+            Help::Para(crate::res::str::st_help_play_3()),
+            Help::Heading(crate::res::str::st_help_lines()),
+            Help::Para(crate::res::str::st_help_lines_1()),
+            Help::Para(crate::res::str::st_help_lines_2()),
+            Help::Heading(crate::res::str::st_help_levels()),
+            Help::Para(crate::res::str::st_help_levels_1()),
+            Help::Heading(gamekit::res::str::gk_game_over_heading()),
+            Help::Para(crate::res::str::st_help_over_1()),
         ],
         id!(st_help_done),
         move || ui.show(if live { Overlay::Pause } else { Overlay::None }),

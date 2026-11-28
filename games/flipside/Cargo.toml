@@ -10,7 +10,6 @@ license = "GPL-2.0-or-later"
 # plain `{ workspace = true }` (or git) line and call the builder from `use day::prelude::*` code.
 
 [dependencies]
-game-resources = { path = "../../game-resources" }
 day-pieces = "0.*"
 day-spec = "0.*"
 day-core = "0.*"
@@ -23,6 +22,9 @@ serde = { version = "1", features = ["derive"] }
 
 [dev-dependencies]
 serde_json = "1"
+
+[build-dependencies]
+day-build = "0.*"
 
 [lints]
 workspace = true

@@ -5,7 +5,6 @@ use crate::chrome;
 use day_geometry::Proposal;
 use day_localization_ui::LocalizedText;
 use day_pieces::prelude::*;
-use game_resources::res;
 
 #[derive(Clone, Copy, PartialEq)]
 pub enum PlayerState {
@@ -34,11 +33,63 @@ pub fn header(
             )
         })
         .grow(Dimension::Width),
-        chrome::pause_button(res::str::gk_pause(), pause, on_pause),
+        chrome::pause_button(crate::res::str::gk_pause(), pause, on_pause),
     ))
     .align(VAlign::Center)
-    .padding(chrome::EDGE)
+    .padding(Insets::horizontal(chrome::EDGE))
     .any()
+}
+
+/// Give the winning side a full-width pennant. A draw keeps its own neutral heading.
+pub fn result_banner(title: LocalizedText, winner: Option<Color>) -> AnyPiece {
+    let Some(tint) = winner else {
+        return chrome::card_title(title, Color::WHITE);
+    };
+    let ink = if tint.r * 0.30 + tint.g * 0.59 + tint.b * 0.11 > 0.53 {
+        Color::hex(0x172237)
+    } else {
+        Color::WHITE
+    };
+    let crown = canvas(move |d, _| {
+        d.fill(
+            PathBuilder::new()
+                .move_to(Point::new(1., 8.))
+                .line_to(Point::new(9., 13.))
+                .line_to(Point::new(15., 3.))
+                .line_to(Point::new(21., 13.))
+                .line_to(Point::new(29., 8.))
+                .line_to(Point::new(25., 22.))
+                .line_to(Point::new(5., 22.))
+                .close()
+                .build(),
+            ink,
+        );
+        d.fill(Shape::RoundedRect(Rect::new(5., 24., 20., 3.), 1.5), ink);
+    })
+    .frame(30., 30.);
+    row((
+        crown,
+        label(title)
+            .font(Font::Title2)
+            .weight(FontWeight::Heavy)
+            .color(ink)
+            .grow(Dimension::Width),
+    ))
+    .align(VAlign::Center)
+    .spacing(9.)
+    .padding(10.)
+    .background(tint)
+    .corner_radius(12.)
+    .grow(Dimension::Width)
+    .max_width(chrome::CARD_W)
+    .any()
+}
+
+pub fn winner_color(winners: &[usize]) -> Option<Color> {
+    match winners {
+        [winner] => COLORS.get(*winner).copied(),
+        _ => None,
+    }
 }
 
 pub fn score_card(
@@ -53,12 +104,12 @@ pub fn score_card(
     let highlighted = matches!(state, PlayerState::Turn | PlayerState::Winner);
     let active = highlighted || state == PlayerState::Playing;
     let badge = match state {
-        PlayerState::Turn => res::str::party_turn_badge(),
-        PlayerState::Playing => res::str::party_playing_badge(),
-        PlayerState::Waiting => res::str::party_waiting_badge(),
-        PlayerState::Out => res::str::arena_out(),
-        PlayerState::Winner => res::str::party_winner_badge(),
-        PlayerState::Finished => res::str::party_finished_badge(),
+        PlayerState::Turn => crate::res::str::party_turn_badge(),
+        PlayerState::Playing => crate::res::str::party_playing_badge(),
+        PlayerState::Waiting => crate::res::str::party_waiting_badge(),
+        PlayerState::Out => crate::res::str::arena_out(),
+        PlayerState::Winner => crate::res::str::party_winner_badge(),
+        PlayerState::Finished => crate::res::str::party_finished_badge(),
     };
     let ink = if active {
         Color::WHITE
@@ -66,7 +117,7 @@ pub fn score_card(
         Color::hex(0xA8A8BC)
     };
     column((
-        chrome::fitted_title(player, 13.0, FontWeight::Semibold, ink).grow(Dimension::Width),
+        chrome::fitted_title(player, 12.0, FontWeight::Semibold, ink).grow(Dimension::Width),
         score_readout(value, reservation, if active { color } else { ink }).grow(Dimension::Width),
         chrome::fitted_title(
             badge,
@@ -97,7 +148,7 @@ pub fn score_card(
         }),
     ))
     .spacing(0.0)
-    .padding(6.0)
+    .padding(3.0)
     .surface(
         Surface::new()
             .fill(if highlighted {
@@ -197,7 +248,7 @@ fn score_readout(value: LocalizedText, reservation: LocalizedText, color: Color)
         let digits = display_chars(&text);
         let template = display_chars(&sample);
         if digits.iter().any(|c| c.is_alphabetic()) {
-            let fit = chrome::fit_text(&sample, 30.0, &font, size.width).min(30.0);
+            let fit = chrome::fit_text(&sample, 24.0, &font, size.width).min(24.0);
             d.text(
                 &text,
                 Point::new(size.width / 2.0, size.height / 2.0),
@@ -212,13 +263,13 @@ fn score_readout(value: LocalizedText, reservation: LocalizedText, color: Color)
             let digit_width = template
                 .iter()
                 .filter(|c| c.is_numeric())
-                .map(|c| day_core::measure_text(&c.to_string(), 30.0, &font).width)
+                .map(|c| day_core::measure_text(&c.to_string(), 24.0, &font).width)
                 .fold(1.0_f64, f64::max);
             let advance = |c: &char| {
                 if c.is_numeric() {
                     digit_width
                 } else {
-                    day_core::measure_text(&c.to_string(), 30.0, &font).width
+                    day_core::measure_text(&c.to_string(), 24.0, &font).width
                 }
             };
             let reserved = template.iter().map(advance).sum::<f64>().max(1.0);
@@ -230,7 +281,7 @@ fn score_readout(value: LocalizedText, reservation: LocalizedText, color: Color)
                     &c.to_string(),
                     Point::new(right - step / 2.0, size.height / 2.0),
                     TextStyle {
-                        size: 30.0 * scale,
+                        size: 24.0 * scale,
                         color: color.into(),
                         anchor: TextAnchor::CENTERED,
                         font: font.clone(),
@@ -240,7 +291,7 @@ fn score_readout(value: LocalizedText, reservation: LocalizedText, color: Color)
             }
         }
     })
-    .height(45.0)
+    .height(27.0)
     .a11y(move |a| a.label(spoken))
     .any()
 }

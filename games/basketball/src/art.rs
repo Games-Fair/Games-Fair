@@ -2,7 +2,6 @@
 use crate::model::{Game, HEIGHT, RADIUS, V3, Vec2, WIDTH, project};
 use day_core::Bitmap;
 use day_pieces::prelude::*;
-use game_resources::res;
 use gamekit::chrome;
 pub const COLORS: [Color; 4] = [
     Color::hex(0xFF5F57),
@@ -147,7 +146,7 @@ fn court(d: &mut Draw, g: &Game, sheet: Option<&Bitmap>, held: Option<Vec2>, vie
         Color::hex(0x252628),
     );
     d.text(
-        &res::str::party_count(g.remaining.ceil()).format(),
+        &gamekit::res::str::party_count(g.remaining.ceil()).format(),
         Point::new(180.0, 154.5),
         TextStyle {
             size: 15.0,
@@ -215,7 +214,7 @@ fn court(d: &mut Draw, g: &Game, sheet: Option<&Bitmap>, held: Option<Vec2>, vie
             );
         }
         d.text(
-            &res::str::basketball_point().format(),
+            &crate::res::str::basketball_point().format(),
             Point::new(180.0, 190.0 - t * 35.0),
             TextStyle {
                 size: 24.0,
@@ -228,25 +227,25 @@ fn court(d: &mut Draw, g: &Game, sheet: Option<&Bitmap>, held: Option<Vec2>, vie
     // The compact edge scores leave the whole court available for play.
     for i in 0..g.count {
         let on_right = i % 2 == 0;
-        let y = 40.0 + (i / 2) as f64 * 58.0;
-        let x = if on_right { right - 77.0 } else { left - 8.0 };
-        rounded(d, Rect::new(x, y, 85.0, 52.0), 26.0, Color::BLACK);
+        let y = 12.0 + (i / 2) as f64 * 43.0;
+        let x = if on_right { right - 62.0 } else { left - 8.0 };
+        rounded(d, Rect::new(x, y, 70.0, 39.0), 19.5, Color::BLACK);
         rounded(
             d,
-            Rect::new(x + 6.0, y + 6.0, 73.0, 40.0),
-            20.0,
+            Rect::new(x + 4.0, y + 4.0, 62.0, 31.0),
+            16.0,
             Color::hex(0x2F333E),
         );
         if i == g.turn {
             d.stroke(
-                Shape::RoundedRect(Rect::new(x + 6.0, y + 6.0, 73.0, 40.0), 20.0),
+                Shape::RoundedRect(Rect::new(x + 4.0, y + 4.0, 62.0, 31.0), 20.0),
                 COLORS[i],
                 2.0,
             );
         }
         d.text(
-            &res::str::party_player((i + 1) as f64).format(),
-            Point::new(x + 42.5, y + 14.0),
+            &gamekit::res::str::party_player((i + 1) as f64).format(),
+            Point::new(x + 35.0, y + 11.0),
             TextStyle {
                 size: 9.0,
                 color: COLORS[i].into(),
@@ -255,10 +254,10 @@ fn court(d: &mut Draw, g: &Game, sheet: Option<&Bitmap>, held: Option<Vec2>, vie
             },
         );
         d.text(
-            &res::str::party_count(g.scores[i] as f64).format(),
-            Point::new(x + 42.5, y + 31.0),
+            &gamekit::res::str::party_count(g.scores[i] as f64).format(),
+            Point::new(x + 35.0, y + 26.0),
             TextStyle {
-                size: 27.0,
+                size: 21.0,
                 color: COLORS[i].into(),
                 anchor: TextAnchor::CENTERED,
                 font: chrome::canvas_font(FontWeight::Bold),
@@ -267,7 +266,7 @@ fn court(d: &mut Draw, g: &Game, sheet: Option<&Bitmap>, held: Option<Vec2>, vie
     }
     if !g.running && g.transition <= 0.0 && !g.finished {
         d.text(
-            &res::str::basketball_swipe().format(),
+            &crate::res::str::basketball_swipe().format(),
             Point::new(180.0, 750.0),
             TextStyle {
                 size: 12.0,

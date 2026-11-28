@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
+day_localization_ui::locales!();
+
 mod collision;
 mod model;
 use day_pieces::prelude::*;
 use day_spec::TouchPhase;
-use game_resources::res;
 use gamekit::board_game::{self as host, BoardGame, Feedback, circle, line, text};
 use model::{FLOOR, Game, SIZES, WIDTH};
 pub const SURFACE: Color = Color::hex(0xC4DFC3);
@@ -21,8 +22,8 @@ const COLORS: [Color; 11] = [
     Color::hex(0x80B84F),
 ];
 fn layout(s: Size) -> (f64, f64, f64) {
-    let k = (s.width * 0.909 / WIDTH).min(s.height * 0.525 / FLOOR);
-    ((s.width - WIDTH * k) * 0.5, s.height * 0.329, k)
+    let k = (s.width * 0.909 / WIDTH).min(s.height * 0.555 / FLOOR);
+    ((s.width - WIDTH * k) * 0.5, s.height * 0.305, k)
 }
 fn fruit(
     d: &mut Draw,
@@ -57,7 +58,7 @@ fn fruit(
 impl BoardGame for Game {
     fn new(_: usize, seed: u64) -> Self {
         let mut g = Self::new(seed);
-        g.shapes = day_spec::resource(res::assets::fruitmerge::colliders_json)
+        g.shapes = day_spec::resource(game_resources::res::assets::fruitmerge::colliders_json)
             .and_then(|r| serde_json::from_slice(r.as_slice()).ok())
             .unwrap_or_default();
         g.best = gamekit::restore::<u32>("fruitmerge.best").unwrap_or(0);
@@ -73,11 +74,11 @@ impl BoardGame for Game {
     }
     fn options(&self) -> Vec<host::GameOption> {
         vec![host::GameOption {
-            title: res::str::su_difficulty(),
+            title: gamekit::res::str::su_difficulty(),
             choices: vec![
-                res::str::su_easy(),
-                res::str::su_medium(),
-                res::str::su_hard(),
+                gamekit::res::str::su_easy(),
+                gamekit::res::str::su_medium(),
+                gamekit::res::str::su_hard(),
             ],
             selected: self.difficulty,
         }]
@@ -87,8 +88,8 @@ impl BoardGame for Game {
     }
     fn commands(&self) -> Vec<(day_localization_ui::LocalizedText, bool)> {
         vec![
-            (res::str::sol_undo(), !self.history.is_empty()),
-            (res::str::fruitmerge_sweep(), !self.swept),
+            (gamekit::res::str::sol_undo(), !self.history.is_empty()),
+            (crate::res::str::fruitmerge_sweep(), !self.swept),
         ]
     }
     fn command(&mut self, i: usize) -> Vec<Feedback> {
@@ -130,7 +131,7 @@ impl BoardGame for Game {
         self.held = false;
     }
     fn status(&self) -> day_localization_ui::LocalizedText {
-        res::str::party_count(self.score as f64)
+        gamekit::res::str::party_count(self.score as f64)
     }
     fn touch(&mut self, phase: TouchPhase, p: Point, s: Size) -> Vec<Feedback> {
         let (x, y, k) = layout(s);
@@ -243,39 +244,44 @@ impl BoardGame for Game {
                 Color::hex(0xE5825C),
             );
         }
-        let header_y = (y * 0.22).max(34.0);
+        let header_y = (y * 0.16).max(8.0);
         let bw = s.width * 0.245;
         for (i, title, value, color) in [
             (
                 0,
                 [
-                    res::str::su_easy(),
-                    res::str::su_medium(),
-                    res::str::su_hard(),
+                    gamekit::res::str::su_easy(),
+                    gamekit::res::str::su_medium(),
+                    gamekit::res::str::su_hard(),
                 ][self.difficulty]
                     .clone(),
                 self.score,
                 Color::WHITE,
             ),
-            (1, res::str::gk_best(), self.best, Color::hex(0x2EDDB7)),
+            (
+                1,
+                gamekit::res::str::gk_best(),
+                self.best,
+                Color::hex(0x2EDDB7),
+            ),
         ] {
             let xx = s.width * (0.235 + i as f64 * 0.29);
             d.fill(
-                Shape::RoundedRect(Rect::new(xx, header_y, bw, 43.0), 8.0),
+                Shape::RoundedRect(Rect::new(xx, header_y, bw, 35.0), 8.0),
                 Color::hex(0x485747),
             );
             text(
                 d,
                 &title.format(),
-                Point::new(xx + bw * 0.5, header_y + 12.0),
+                Point::new(xx + bw * 0.5, header_y + 9.0),
                 12.0,
                 color,
             );
             text(
                 d,
-                &res::str::party_count(value as f64).format(),
-                Point::new(xx + bw * 0.5, header_y + 31.0),
-                24.0,
+                &gamekit::res::str::party_count(value as f64).format(),
+                Point::new(xx + bw * 0.5, header_y + 24.0),
+                19.0,
                 color,
             );
         }
@@ -351,7 +357,7 @@ impl BoardGame for Game {
             );
             text(
                 d,
-                &res::str::party_count(if enabled { 1.0 } else { 0.0 }).format(),
+                &gamekit::res::str::party_count(if enabled { 1.0 } else { 0.0 }).format(),
                 Point::new(at.x + rr * 0.65, at.y - rr * 0.75),
                 rr * 0.65,
                 Color::hex(0x444C55),
@@ -485,12 +491,12 @@ fn glass(d: &mut Draw, r: Rect) {
 }
 
 pub const SOUNDS: &[gamekit::chrome::Sfx] = &[
-    res::assets::sounds::fruitmerge::drop_wav,
-    res::assets::sounds::fruitmerge::merge_wav,
-    res::assets::sounds::fruitmerge::undo_wav,
-    res::assets::sounds::fruitmerge::collision_wav,
-    res::assets::sounds::fruitmerge::collision_wav,
-    res::assets::sounds::fruitmerge::sweep_wav,
+    game_resources::res::assets::sounds::fruitmerge::drop_wav,
+    game_resources::res::assets::sounds::fruitmerge::merge_wav,
+    game_resources::res::assets::sounds::fruitmerge::undo_wav,
+    game_resources::res::assets::sounds::fruitmerge::collision_wav,
+    game_resources::res::assets::sounds::fruitmerge::collision_wav,
+    game_resources::res::assets::sounds::fruitmerge::sweep_wav,
 ];
 pub fn fruitmerge_page() -> AnyPiece {
     host::page::<Game>(
@@ -498,19 +504,19 @@ pub fn fruitmerge_page() -> AnyPiece {
         host::Config {
             key: "fruitmerge.v2",
             settings_key: "fruitmerge.settings",
-            title: res::str::nav_fruitmerge,
-            rules: res::str::fruitmerge_rules,
+            title: crate::res::str::nav_fruitmerge,
+            rules: crate::res::str::fruitmerge_rules,
             board_id: id!(fruitmerge_board),
             pause_id: id!(fruitmerge_pause),
             help_id: id!(fruitmerge_help_done),
             background: SURFACE,
-            sprites: vec![res::assets::fruitmerge::fruits_png],
+            sprites: vec![game_resources::res::assets::fruitmerge::fruits_png],
             sounds: SOUNDS,
         },
     )
 }
 pub fn fruitmerge_preview() -> AnyPiece {
-    let sheet = gamekit::sprites::load(res::assets::fruitmerge::fruits_png);
+    let sheet = gamekit::sprites::load(game_resources::res::assets::fruitmerge::fruits_png);
     canvas(move |d, s| {
         d.fill(Shape::Rect(Rect::new(0.0, 0.0, s.width, s.height)), SURFACE);
         for (i, x, y, r) in [

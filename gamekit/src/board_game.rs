@@ -72,17 +72,24 @@ pub trait BoardGame: Clone + Serialize + DeserializeOwned + 'static {
     fn cancel(&mut self) {}
     fn clear_records(&mut self) {}
     fn draw(&self, draw: &mut Draw, size: Size, sprites: &[Option<Bitmap>]);
+    fn player_name(&self, player: usize) -> LocalizedText {
+        if self.humans() == 1 && self.players() == 2 && player == 1 {
+            crate::res::str::party_computer()
+        } else {
+            crate::res::str::party_player((player + 1) as f64)
+        }
+    }
     fn status(&self) -> LocalizedText {
-        res::str::party_turn(res::str::party_player((self.turn() + 1) as f64).format())
+        crate::res::str::party_turn(self.player_name(self.turn()).format())
     }
     fn result_title(&self) -> LocalizedText {
         let w = self.winners();
         if self.players() == 1 {
-            res::str::gk_game_over()
+            crate::res::str::gk_game_over()
         } else if w.len() == 1 {
-            res::str::party_wins(res::str::party_player((w[0] + 1) as f64).format())
+            crate::res::str::party_wins(self.player_name(w[0]).format())
         } else {
-            res::str::party_draw()
+            crate::res::str::party_draw()
         }
     }
     fn winners(&self) -> Vec<usize> {
@@ -95,7 +102,6 @@ pub trait BoardGame: Clone + Serialize + DeserializeOwned + 'static {
             .collect()
     }
 }
-use game_resources::res;
 pub struct Config {
     pub key: &'static str,
     pub settings_key: &'static str,
@@ -320,7 +326,7 @@ pub fn page_with_art<G: BoardGame>(
         })
         .frame(44.0, 44.0)
         .on_tap(move || p.pause())
-        .a11y(|a| a.label(res::str::gk_pause()).role(Role::Button))
+        .a11y(|a| a.label(crate::res::str::gk_pause()).role(Role::Button))
         .id(ui.config.pause_id.clone())
         .padding(6.0),
     );
@@ -370,13 +376,16 @@ fn menu<G: BoardGame>(ui: Rc<Ui<G>>, overlay: Overlay) -> AnyPiece {
     }
     let mut items = Vec::new();
     if overlay == Overlay::Settings {
-        items.push(chrome::card_title(res::str::gk_settings(), Color::WHITE));
+        items.push(chrome::card_title(
+            crate::res::str::gk_settings(),
+            Color::WHITE,
+        ));
         items.push(chrome::setting_row(
-            res::str::gk_sounds(),
+            crate::res::str::gk_sounds(),
             toggle(ui.sounds).any(),
         ));
         items.push(chrome::setting_row(
-            res::str::gk_vibrations(),
+            crate::res::str::gk_vibrations(),
             toggle(ui.haptics).any(),
         ));
         let options = ui.game.borrow().options();
@@ -402,7 +411,7 @@ fn menu<G: BoardGame>(ui: Rc<Ui<G>>, overlay: Overlay) -> AnyPiece {
         }
         let u = ui.clone();
         items.push(chrome::menu_button(
-            res::str::gk_done(),
+            crate::res::str::gk_done(),
             chrome::GREEN,
             id!(board_settings_done),
             move || u.show(Overlay::Pause),
@@ -412,20 +421,28 @@ fn menu<G: BoardGame>(ui: Rc<Ui<G>>, overlay: Overlay) -> AnyPiece {
         let title = if result {
             ui.game.borrow().result_title()
         } else {
-            res::str::gk_paused()
+            crate::res::str::gk_paused()
         };
-        items.push(chrome::card_title(title, Color::WHITE));
         if result {
             let g = ui.game.borrow();
+            let winners = g.winners();
+            let winning_color = (g.players() > 1)
+                .then(|| multiplayer::winner_color(&winners))
+                .flatten();
+            items.push(multiplayer::result_banner(title, winning_color));
             items.push(
                 row((0..g.players())
                     .map(|p| {
                         multiplayer::score_card(
-                            res::str::party_player((p + 1) as f64),
-                            res::str::party_count(g.score(p) as f64),
-                            res::str::party_count(g.score(p) as f64),
+                            g.player_name(p),
+                            crate::res::str::party_count(g.score(p) as f64),
+                            crate::res::str::party_count(g.score(p) as f64),
                             p,
-                            multiplayer::PlayerState::Finished,
+                            if winning_color.is_some() && winners.contains(&p) {
+                                multiplayer::PlayerState::Winner
+                            } else {
+                                multiplayer::PlayerState::Finished
+                            },
                             None,
                         )
                     })
@@ -434,9 +451,10 @@ fn menu<G: BoardGame>(ui: Rc<Ui<G>>, overlay: Overlay) -> AnyPiece {
                 .any(),
             );
         } else {
+            items.push(chrome::card_title(title, Color::WHITE));
             let u = ui.clone();
             items.push(chrome::menu_button(
-                res::str::gk_resume(),
+                crate::res::str::gk_resume(),
                 chrome::GREEN,
                 id!(board_resume),
                 move || u.show(Overlay::None),
@@ -463,9 +481,9 @@ fn menu<G: BoardGame>(ui: Rc<Ui<G>>, overlay: Overlay) -> AnyPiece {
         let u = ui.clone();
         items.push(chrome::menu_button(
             if result {
-                res::str::gk_play_again()
+                crate::res::str::gk_play_again()
             } else {
-                res::str::gk_new_game()
+                crate::res::str::gk_new_game()
             },
             chrome::BLUE,
             id!(board_new_game),
@@ -473,14 +491,14 @@ fn menu<G: BoardGame>(ui: Rc<Ui<G>>, overlay: Overlay) -> AnyPiece {
         ));
         let u = ui.clone();
         items.push(chrome::menu_button(
-            res::str::gk_settings(),
+            crate::res::str::gk_settings(),
             chrome::SLATE,
             id!(board_settings),
             move || u.show(Overlay::Settings),
         ));
         let u = ui.clone();
         items.push(chrome::menu_button(
-            res::str::gk_instructions(),
+            crate::res::str::gk_instructions(),
             chrome::INDIGO,
             id!(board_help),
             move || {
@@ -523,32 +541,32 @@ pub fn line(d: &mut Draw, a: Point, b: Point, width: f64, c: Color) {
     );
 }
 pub fn scores<G: BoardGame>(d: &mut Draw, s: Size, g: &G) {
-    let w = (s.width * 0.28).min(116.0);
-    let h = 56.0;
+    let w = (s.width * 0.23).min(90.0);
+    let h = 39.0;
     for (p, &color) in COLORS.iter().enumerate().take(g.players()) {
         let top = p == 1 || p == 2;
         let right = p == 0 || p == 2;
         let x = if right { s.width - w + 5.0 } else { -5.0 };
-        let y = if top { 40.0 } else { s.height - h - 40.0 };
+        let y = if top { 7.0 } else { s.height - h - 7.0 };
         let r = Rect::new(x, y, w, h);
         d.fill(Shape::RoundedRect(r, h * 0.5), Color::BLACK);
-        let inner = Rect::new(x + 7.0, y + 7.0, w - 14.0, h - 14.0);
+        let inner = Rect::new(x + 3.0, y + 3.0, w - 6.0, h - 6.0);
         d.fill(Shape::RoundedRect(inner, h * 0.5), Color::hex(0x2F333E));
         if p == g.turn() {
             d.stroke(Shape::RoundedRect(inner, h * 0.5), color, 2.0);
         }
         text(
             d,
-            &res::str::party_player((p + 1) as f64).format(),
-            Point::new(x + w * 0.5, y + 17.0),
+            &g.player_name(p).format(),
+            Point::new(x + w * 0.5, y + 10.0),
             10.0,
             color,
         );
         text(
             d,
-            &res::str::party_count(g.score(p) as f64).format(),
-            Point::new(x + w * 0.5, y + 36.0),
-            28.0,
+            &crate::res::str::party_count(g.score(p) as f64).format(),
+            Point::new(x + w * 0.5, y + 26.0),
+            21.0,
             color,
         );
     }

@@ -27,7 +27,7 @@ impl Candy {
 }
 #[derive(Clone, Copy)]
 pub struct Level {
-    pub name: &'static str,
+    pub name: fn() -> day_localization_ui::LocalizedText,
     pub moves: u32,
     pub target: u32,
     pub collect: u32,
@@ -35,42 +35,42 @@ pub struct Level {
 }
 pub const STAGES: [Level; LEVELS] = [
     Level {
-        name: "mt_classic",
+        name: crate::res::str::mt_classic,
         moves: 22,
         target: 1200,
         collect: 0,
         colors: 5,
     },
     Level {
-        name: "mt_corners",
+        name: crate::res::str::mt_corners,
         moves: 26,
         target: 1600,
         collect: 18,
         colors: 5,
     },
     Level {
-        name: "mt_bridges",
+        name: crate::res::str::mt_bridges,
         moves: 28,
         target: 1600,
         collect: 0,
         colors: 5,
     },
     Level {
-        name: "mt_diamond",
+        name: crate::res::str::mt_diamond,
         moves: 28,
         target: 2200,
         collect: 24,
         colors: 6,
     },
     Level {
-        name: "mt_windows",
+        name: crate::res::str::mt_windows,
         moves: 32,
         target: 2600,
         collect: 0,
         colors: 5,
     },
     Level {
-        name: "mt_mixed",
+        name: crate::res::str::mt_mixed,
         moves: 34,
         target: 3200,
         collect: 28,

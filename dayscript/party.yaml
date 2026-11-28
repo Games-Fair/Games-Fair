@@ -4,6 +4,13 @@
 name: party
 flow:
   - tap: { id: home_players_2 }
+  - navigate: { route: samething }
+  - tap: { id: samething_help_done, if_present: true }
+  - tap: { id: board_new_game, if_present: true }
+  - tap: { id: board_resume, if_present: true }
+  - assert_visible: { id: samething_board }
+  - screenshot: samething
+  - nav_back: {}
   - navigate: { route: tictactoe }
   - tap: { id: tictactoe_help_done, if_present: true }
   - tap: { id: tictactoe_pause }

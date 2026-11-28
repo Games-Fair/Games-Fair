@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
+day_localization_ui::locales!();
+
 mod decoy;
 mod effects;
 mod model;
@@ -6,7 +8,6 @@ use day_core::Bitmap;
 use day_localization_ui::LocalizedText;
 use day_pieces::prelude::*;
 use day_spec::{AssetName, TouchPhase};
-use game_resources::res;
 use gamekit::{
     board_game::{self as host, BoardGame, Feedback, GameOption, circle, text},
     multiplayer::Vec2,
@@ -20,7 +21,7 @@ const COLORS: [Color; 4] = [
     Color::hex(0xFFBF2F),
 ];
 fn assets() -> Vec<AssetName> {
-    use res::assets::fruitduel::*;
+    use game_resources::res::assets::fruitduel::*;
     vec![
         orange_png,
         pomegranate_png,
@@ -179,7 +180,7 @@ impl Game {
             let bottom = p == 0 || p == 3;
             let c = COLORS[p];
             let unit = r / 36.0;
-            let sx = center.x + if right { -60.0 * unit } else { 60.0 * unit };
+            let sx = center.x + if right { -50.0 * unit } else { 50.0 * unit };
             let dark = Color::hex([0xD34035, 0x00A1C8, 0x59A52D, 0xD49B1B][p]);
             let rotation = match p {
                 0 => -45.0,
@@ -188,10 +189,10 @@ impl Game {
                 _ => 45.0,
             };
             let rect = Rect::new(
-                sx.min(center.x) - 20.0 * unit,
-                center.y - 20.0 * unit,
-                (sx - center.x).abs() + 40.0 * unit,
-                40.0 * unit,
+                sx.min(center.x) - 17.0 * unit,
+                center.y - 17.0 * unit,
+                (sx - center.x).abs() + 34.0 * unit,
+                34.0 * unit,
             );
             d.fill(Shape::RoundedRect(rect, 20.0 * unit), Color::BLACK);
             d.fill(
@@ -240,9 +241,9 @@ impl Game {
                 if disabled { Color::hex(0x424952) } else { c },
             );
             let label = if self.humans == 1 && p == 1 {
-                res::str::fs_solo()
+                gamekit::res::str::party_computer()
             } else {
-                res::str::party_player((p + 1) as f64)
+                gamekit::res::str::party_player((p + 1) as f64)
             };
             let face = if bottom {
                 Affine::IDENTITY
@@ -255,15 +256,15 @@ impl Game {
                 text(
                     d,
                     &label.format(),
-                    Point::new(sx, center.y - r * 0.30),
+                    Point::new(sx, center.y - r * 0.20),
                     r * 0.19,
                     c,
                 );
                 text(
                     d,
-                    &res::str::party_count(self.scores[p] as f64).format(),
+                    &gamekit::res::str::party_count(self.scores[p] as f64).format(),
                     Point::new(sx, center.y + r * 0.10),
-                    r * 0.64,
+                    r * 0.46,
                     c,
                 );
             });
@@ -309,7 +310,7 @@ impl BoardGame for Game {
         true
     }
     fn status(&self) -> LocalizedText {
-        res::str::party_everyone_plays()
+        gamekit::res::str::party_everyone_plays()
     }
     fn tick(&mut self, dt: f64) -> Vec<Feedback> {
         self.tick(dt)
@@ -335,11 +336,11 @@ impl BoardGame for Game {
             return vec![];
         }
         vec![GameOption {
-            title: res::str::fs_difficulty(),
+            title: gamekit::res::str::gk_difficulty(),
             choices: vec![
-                res::str::fs_easy(),
-                res::str::fs_medium(),
-                res::str::fs_hard(),
+                gamekit::res::str::gk_easy(),
+                gamekit::res::str::gk_medium(),
+                gamekit::res::str::gk_hard(),
             ],
             selected: self.difficulty,
         }]
@@ -352,7 +353,7 @@ impl BoardGame for Game {
 }
 pub fn fruitduel_page(players: usize) -> AnyPiece {
     use gamekit::sprites::{Ink, TEAM_INKS, VectorSprite};
-    let sword = res::assets::fruitduel::scimitar_svg;
+    let sword = game_resources::res::assets::fruitduel::scimitar_svg;
     let colors = TEAM_INKS.map(|rgb| VectorSprite::new(sword.clone(), Ink::Team(rgb)));
     let shadow = VectorSprite::new(sword, Ink::Shadow);
     host::page_with_art::<Game>(
@@ -360,8 +361,8 @@ pub fn fruitduel_page(players: usize) -> AnyPiece {
         host::Config {
             key: "fruitduel.v2",
             settings_key: "fruitduel.settings",
-            title: res::str::nav_fruitduel,
-            rules: res::str::fruitduel_rules,
+            title: crate::res::str::nav_fruitduel,
+            rules: crate::res::str::fruitduel_rules,
             board_id: id!(fruitduel_board),
             pause_id: id!(fruitduel_pause),
             help_id: id!(fruitduel_help_done),
@@ -383,7 +384,7 @@ pub fn fruitduel_page(players: usize) -> AnyPiece {
     )
 }
 pub fn fruitduel_preview() -> AnyPiece {
-    let banner = gamekit::sprites::load(res::assets::fruitduel::banner_png);
+    let banner = gamekit::sprites::load(game_resources::res::assets::fruitduel::banner_png);
     canvas(move |d, s| {
         d.fill(Shape::Rect(Rect::new(0.0, 0.0, s.width, s.height)), SURFACE);
         if let Some(b) = banner.get() {
@@ -394,8 +395,8 @@ pub fn fruitduel_preview() -> AnyPiece {
     .any()
 }
 pub const SOUNDS: &[gamekit::chrome::Sfx] = &[
-    res::assets::sounds::fruitduel::swoosh_wav,
-    res::assets::sounds::fruitduel::cut_wav,
-    res::assets::sounds::shared::tap_wav,
-    res::assets::sounds::fruitduel::clang_wav,
+    game_resources::res::assets::sounds::fruitduel::swoosh_wav,
+    game_resources::res::assets::sounds::fruitduel::cut_wav,
+    game_resources::res::assets::sounds::shared::tap_wav,
+    game_resources::res::assets::sounds::fruitduel::clang_wav,
 ];

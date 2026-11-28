@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
+day_localization_ui::locales!();
+
 use day_localization_ui::LocalizedText;
 use day_pieces::prelude::*;
 use day_spec::Key;
-use game_resources::res;
 use gamekit::chrome::{self, Help};
 use gamekit::multiplayer::{self as party_ui, PlayerState};
 use std::{
@@ -52,9 +53,9 @@ impl Ui {
     }
     fn feedback(&self, success: bool) {
         let clip = if success {
-            res::assets::sounds::shared::success_wav
+            game_resources::res::assets::sounds::shared::success_wav
         } else {
-            res::assets::sounds::shared::tap_wav
+            game_resources::res::assets::sounds::shared::tap_wav
         };
         chrome::sound(self.sounds.get_untracked(), &clip, 0.7);
         chrome::haptic_pattern(
@@ -99,18 +100,18 @@ impl Ui {
     fn player(&self, i: usize) -> LocalizedText {
         let g = self.game.borrow();
         if g.players == 1 && i == 1 {
-            res::str::party_computer()
+            gamekit::res::str::party_computer()
         } else {
-            res::str::party_player((i + 1) as f64)
+            gamekit::res::str::party_player((i + 1) as f64)
         }
     }
     fn outcome(&self) -> LocalizedText {
         let g = self.game.borrow();
         let winners = g.winners();
         if winners.len() != 1 {
-            res::str::party_draw()
+            gamekit::res::str::party_draw()
         } else {
-            res::str::party_wins(self.player(winners[0]).format())
+            gamekit::res::str::party_wins(self.player(winners[0]).format())
         }
     }
     fn active_player(&self) -> Option<usize> {
@@ -124,7 +125,7 @@ impl Ui {
         if g.finished {
             self.outcome().format()
         } else {
-            res::str::party_turn(self.player(g.turn).format()).format()
+            gamekit::res::str::party_turn(self.player(g.turn).format()).format()
         }
     }
     fn selection(&self) -> String {
@@ -132,11 +133,11 @@ impl Ui {
         let g = self.game.borrow();
         let i = self.cursor.get();
         let state = match g.cells[i] {
-            1 => res::str::party_cross(),
-            2 => res::str::party_ring(),
-            _ => res::str::party_empty(),
+            1 => crate::res::str::party_cross(),
+            2 => crate::res::str::party_ring(),
+            _ => gamekit::res::str::party_empty(),
         };
-        res::str::party_selection(res::str::PartySelection {
+        gamekit::res::str::party_selection(gamekit::res::str::PartySelection {
             row: cell_position(i).1 + 1.0,
             column: cell_position(i).0.floor() + 1.0,
             state: state.format(),
@@ -235,7 +236,7 @@ pub fn tictactoe_page(players: usize) -> AnyPiece {
     let u = ui.clone();
     let tint = ui.clone();
     let header = party_ui::header(
-        res::str::nav_tictactoe(),
+        crate::res::str::nav_tictactoe(),
         id!(tictactoe_pause),
         move || u.pause(),
         move || tint.active_player(),
@@ -251,8 +252,8 @@ pub fn tictactoe_page(players: usize) -> AnyPiece {
             .id(id!(tictactoe_status)),
         scores(ui.clone()).id(id!(tictactoe_scores)).any(),
     ))
-    .spacing(4.0)
-    .padding(8.0)
+    .spacing(2.0)
+    .padding(Insets::horizontal(6.0))
     .grow(Dimension::Width)
     .any();
     let u = ui.clone();
@@ -353,11 +354,11 @@ fn scores(ui: Rc<Ui>) -> AnyPiece {
                     } else {
                         PlayerState::Waiting
                     };
-                    let value = res::str::party_wins_count(wins[i] as f64);
+                    let value = crate::res::str::party_wins_count(wins[i] as f64);
                     party_ui::score_card(
                         ui.player(i),
                         value,
-                        res::str::party_wins_count(999.0),
+                        crate::res::str::party_wins_count(999.0),
                         i,
                         state,
                         None,
@@ -374,8 +375,8 @@ fn scores(ui: Rc<Ui>) -> AnyPiece {
 fn board(ui: Rc<Ui>) -> AnyPiece {
     use gamekit::sprites::{Ink, VectorSprite};
     let marks = [
-        res::assets::tictactoe::cross_svg,
-        res::assets::tictactoe::ring_svg,
+        game_resources::res::assets::tictactoe::cross_svg,
+        game_resources::res::assets::tictactoe::ring_svg,
     ]
     .map(|asset| VectorSprite::new(asset, Ink::Original));
     let d = ui.clone();
@@ -394,7 +395,7 @@ fn board(ui: Rc<Ui>) -> AnyPiece {
             &marks,
         );
         if d.game.borrow().finished {
-            party_art::confetti(draw, size, d.finish_age.get());
+            party_art::finish(draw, size, d.finish_age.get(), &d.game.borrow().winners());
         }
     })
     .on_touches(move |touches| {
@@ -424,7 +425,7 @@ fn board(ui: Rc<Ui>) -> AnyPiece {
     .on_key(move |e| k.key(e.key))
     .focused(ui.focus)
     .a11y(move |a11y| {
-        a11y.label(res::str::party_board())
+        a11y.label(gamekit::res::str::party_board())
             .value(move || a.selection())
     })
     .id(id!(tictactoe_board))
@@ -520,10 +521,10 @@ fn draw_board(
 fn overlay_card(ui: Rc<Ui>, overlay: Overlay) -> AnyPiece {
     if overlay == Overlay::Help {
         return chrome::instructions_card(
-            res::str::nav_tictactoe(),
+            crate::res::str::nav_tictactoe(),
             vec![
-                Help::Para(res::str::party_ttt_rules()),
-                Help::Para(res::str::party_controls()),
+                Help::Para(crate::res::str::party_ttt_rules()),
+                Help::Para(gamekit::res::str::party_controls()),
             ],
             id!(tictactoe_help_done),
             move || ui.show(ui.back.get()),
@@ -538,17 +539,20 @@ fn overlay_card(ui: Rc<Ui>, overlay: Overlay) -> AnyPiece {
     };
     match overlay {
         Overlay::Pause => {
-            items.push(chrome::card_title(res::str::gk_paused(), Color::WHITE));
+            items.push(chrome::card_title(
+                gamekit::res::str::gk_paused(),
+                Color::WHITE,
+            ));
             let u = ui.clone();
             items.push(chrome::menu_button(
-                res::str::gk_resume(),
+                gamekit::res::str::gk_resume(),
                 chrome::GREEN,
                 id!(tictactoe_resume),
                 move || u.show(Overlay::None),
             ));
             let u = ui.clone();
             items.push(chrome::menu_button(
-                res::str::gk_new_game(),
+                gamekit::res::str::gk_new_game(),
                 chrome::BLUE,
                 id!(tictactoe_new_game),
                 move || {
@@ -557,13 +561,13 @@ fn overlay_card(ui: Rc<Ui>, overlay: Overlay) -> AnyPiece {
                 },
             ));
             items.push(action(
-                res::str::gk_settings(),
+                gamekit::res::str::gk_settings(),
                 chrome::SLATE,
                 id!(tictactoe_settings),
                 Overlay::Settings,
             ));
             items.push(action(
-                res::str::gk_instructions(),
+                gamekit::res::str::gk_instructions(),
                 chrome::INDIGO,
                 id!(tictactoe_instructions),
                 Overlay::Help,
@@ -571,28 +575,34 @@ fn overlay_card(ui: Rc<Ui>, overlay: Overlay) -> AnyPiece {
             items.push(chrome::close_game_button(chrome::RED, id!(tictactoe_quit)));
         }
         Overlay::Settings => {
-            items.push(chrome::card_title(res::str::gk_settings(), Color::WHITE));
+            items.push(chrome::card_title(
+                gamekit::res::str::gk_settings(),
+                Color::WHITE,
+            ));
             items.push(chrome::setting_row(
-                res::str::gk_sounds(),
+                gamekit::res::str::gk_sounds(),
                 toggle(ui.sounds).id(id!(tictactoe_sounds)).any(),
             ));
             items.push(chrome::setting_row(
-                res::str::gk_vibrations(),
+                gamekit::res::str::gk_vibrations(),
                 toggle(ui.vibrations).id(id!(tictactoe_vibrations)).any(),
             ));
             let u = ui.clone();
             items.push(chrome::menu_button(
-                res::str::gk_done(),
+                gamekit::res::str::gk_done(),
                 chrome::GREEN,
                 id!(tictactoe_done),
                 move || u.show(u.back.get()),
             ));
         }
         Overlay::Result => {
-            items.push(chrome::card_title(ui.outcome(), chrome::GOLD));
+            items.push(party_ui::result_banner(
+                ui.outcome(),
+                party_ui::winner_color(&ui.game.borrow().winners()),
+            ));
             items.push(scores(ui.clone()));
             items.push(
-                label(res::str::party_round_wins())
+                label(gamekit::res::str::party_round_wins())
                     .color(chrome::TEXT)
                     .font(Font::Caption)
                     .any(),
@@ -601,10 +611,12 @@ fn overlay_card(ui: Rc<Ui>, overlay: Overlay) -> AnyPiece {
             items.push(
                 row((0..ui.game.borrow().players.max(2))
                     .map(|i| {
-                        label(res::str::party_series_score(res::str::PartySeriesScore {
-                            player: ui.player(i).format(),
-                            wins: wins[i] as f64,
-                        }))
+                        label(gamekit::res::str::party_series_score(
+                            gamekit::res::str::PartySeriesScore {
+                                player: ui.player(i).format(),
+                                wins: wins[i] as f64,
+                            },
+                        ))
                         .font(Font::Caption)
                         .color(COLORS[i])
                         .any()
@@ -616,14 +628,14 @@ fn overlay_card(ui: Rc<Ui>, overlay: Overlay) -> AnyPiece {
             );
             let u = ui.clone();
             items.push(chrome::menu_button(
-                res::str::gk_play_again(),
+                gamekit::res::str::gk_play_again(),
                 chrome::GREEN,
                 id!(tictactoe_play_again),
                 move || u.start(),
             ));
             let u = ui.clone();
             items.push(chrome::menu_button(
-                res::str::gk_new_game(),
+                gamekit::res::str::gk_new_game(),
                 chrome::BLUE,
                 id!(tictactoe_change_players),
                 move || {
@@ -643,7 +655,7 @@ fn overlay_card(ui: Rc<Ui>, overlay: Overlay) -> AnyPiece {
         .any()
 }
 pub fn tictactoe_preview() -> AnyPiece {
-    let banner = gamekit::sprites::load(res::assets::tictactoe::banner_png);
+    let banner = gamekit::sprites::load(game_resources::res::assets::tictactoe::banner_png);
     canvas(move |d, s| {
         d.fill(Shape::Rect(Rect::new(0.0, 0.0, s.width, s.height)), SURFACE);
         if let Some(b) = banner.get() {

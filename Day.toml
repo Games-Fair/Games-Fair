@@ -54,4 +54,6 @@ min_height = 640
 # Day's portable set has no key for it (docs/permissions.md). The text HarmonyOS shows is
 # `permission_ohos_permission_ACCELEROMETER` in the catalog, so it is translated.
 [permissions.raw]
+# The App Fair settings use Day’s connectivity component to check network availability.
+android = ["android.permission.ACCESS_NETWORK_STATE"]
 ohos = [{ name = "ohos.permission.ACCELEROMETER", when = "inuse" }]

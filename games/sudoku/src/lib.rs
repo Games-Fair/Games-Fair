@@ -8,12 +8,13 @@
 //! native buttons. A hardware keyboard types a digit into the selected cell, clears it with 0
 //! (and with Delete or Backspace where no menu bar owns them), and moves the selection with the
 //! arrows; every canvas on the page hears the same keys. All user-facing strings resolve
-//! through Fluent (`tr`, resource/locales/*/app.ftl).
+//! through the game’s Fluent catalog.
+
+day_localization_ui::locales!();
 
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
-use day_localization_ui::tr;
 use day_pieces::prelude::*;
 use day_spec::{HeightClass, Key, KeyEvent, LineCap, LineJoin, StrokeStyle};
 use gamekit::chrome::cues::{self, with};
@@ -97,23 +98,23 @@ fn accent(d: Difficulty) -> Color {
     }
 }
 
-/// The difficulty display names, as literal `tr` keys so `day lint` tracks their coverage.
+/// The difficulty display name from the Sudoku catalog.
 fn difficulty_label(d: Difficulty) -> day_localization_ui::LocalizedText {
     match d {
-        Difficulty::Easy => tr("su_easy"),
-        Difficulty::Medium => tr("su_medium"),
-        Difficulty::Hard => tr("su_hard"),
-        Difficulty::Expert => tr("su_expert"),
+        Difficulty::Easy => gamekit::res::str::su_easy(),
+        Difficulty::Medium => gamekit::res::str::su_medium(),
+        Difficulty::Hard => gamekit::res::str::su_hard(),
+        Difficulty::Expert => crate::res::str::su_expert(),
     }
 }
 
 /// The picker's one-line description of each difficulty.
 fn difficulty_detail(d: Difficulty) -> day_localization_ui::LocalizedText {
     match d {
-        Difficulty::Easy => tr("su_detail_easy"),
-        Difficulty::Medium => tr("su_detail_medium"),
-        Difficulty::Hard => tr("su_detail_hard"),
-        Difficulty::Expert => tr("su_detail_expert"),
+        Difficulty::Easy => crate::res::str::su_detail_easy(),
+        Difficulty::Medium => crate::res::str::su_detail_medium(),
+        Difficulty::Hard => crate::res::str::su_detail_hard(),
+        Difficulty::Expert => crate::res::str::su_detail_expert(),
     }
 }
 
@@ -773,7 +774,7 @@ pub fn sudoku_page() -> AnyPiece {
 /// The close button, the title, and the pause button.
 fn header(ui: &Rc<Ui>) -> AnyPiece {
     let pu = ui.clone();
-    chrome::game_header(tr("nav_sudoku"), id!(su_pause), move || {
+    chrome::game_header(crate::res::str::nav_sudoku(), id!(su_pause), move || {
         if pu.overlay.get_untracked() == Overlay::None {
             pu.show(Overlay::Pause);
             pu.cue(&cues::SELECT);
@@ -854,7 +855,7 @@ fn status_bar(ui: Rc<Ui>) -> impl Piece {
     }
     let (u1, u2, u3, u4) = (ui.clone(), ui.clone(), ui.clone(), ui);
     let difficulty = pill(
-        tr("su_difficulty"),
+        gamekit::res::str::su_difficulty(),
         move || {
             u1.board.track();
             difficulty_label(u1.game.borrow().difficulty).format()
@@ -866,13 +867,13 @@ fn status_bar(ui: Rc<Ui>) -> impl Piece {
         id!(su_difficulty),
     );
     let time = pill(
-        tr("su_time"),
+        crate::res::str::su_time(),
         move || {
             u3.board.track();
             u3.clock.track();
             let g = u3.game.borrow();
             if g.given_up {
-                tr("gk_game_over").format()
+                gamekit::res::str::gk_game_over().format()
             } else {
                 fmt_time(g.elapsed as u64)
             }
@@ -934,7 +935,7 @@ fn board_grid(ui: Rc<Ui>) -> impl Piece {
                     let c = Point::new(sz.width / 2.0, sz.height / 2.0 - 24.0);
                     draw_glyph(d, Glyph::Pause, c, 54.0, Color::rgba(1.0, 1.0, 1.0, 0.75));
                     d.text(
-                        &tr("gk_paused").format(),
+                        &gamekit::res::str::gk_paused().format(),
                         Point::new(sz.width / 2.0, sz.height / 2.0 + 34.0),
                         TextStyle {
                             size: 22.0,
@@ -991,10 +992,11 @@ fn cell_piece(ui: Rc<Ui>, r: usize, c: usize) -> AnyPiece {
     .on_key(move |k| key_ui.key(k))
     .a11y(move |a| {
         a.label(
-            tr("su_cell_a11y")
-                .arg("row", (r + 1) as f64)
-                .arg("col", (c + 1) as f64)
-                .format(),
+            crate::res::str::su_cell_a11y(crate::res::str::SuCellA11y {
+                row: (r + 1) as f64,
+                col: (c + 1) as f64,
+            })
+            .format(),
         )
     })
     .id(id!(su_cell, i))
@@ -1013,9 +1015,9 @@ fn control_pad(ui: Rc<Ui>) -> impl Piece {
             Glyph::Pencil,
             move || {
                 if u1.game.borrow().notes_mode {
-                    tr("su_notes_on").format()
+                    crate::res::str::su_notes_on().format()
                 } else {
-                    tr("su_notes").format()
+                    crate::res::str::su_notes().format()
                 }
             },
             move || u2.game.borrow().notes_mode,
@@ -1039,11 +1041,11 @@ fn control_pad(ui: Rc<Ui>) -> impl Piece {
             move || {
                 let g = u1.game.borrow();
                 if g.difficulty.unlimited_hints() {
-                    tr("su_hint_unlimited").format()
+                    crate::res::str::su_hint_unlimited().format()
                 } else if !g.difficulty.hints_enabled() {
-                    tr("su_hint").format()
+                    crate::res::str::su_hint().format()
                 } else {
-                    tr("su_hint_n").arg("n", g.hints_remaining as f64).format()
+                    crate::res::str::su_hint_n(g.hints_remaining as f64).format()
                 }
             },
             || false,
@@ -1069,7 +1071,7 @@ fn control_pad(ui: Rc<Ui>) -> impl Piece {
                 let (u1, u2, u3, u4) = (su.clone(), su.clone(), su.clone(), su.clone());
                 split_button(
                     Glyph::Undo,
-                    tr("su_undo"),
+                    crate::res::str::su_undo(),
                     move || !u1.game.borrow().can_undo(),
                     move || {
                         u2.edit(|g| g.undo());
@@ -1077,7 +1079,7 @@ fn control_pad(ui: Rc<Ui>) -> impl Piece {
                     },
                     id!(su_undo),
                     Glyph::Redo,
-                    tr("su_redo"),
+                    crate::res::str::su_redo(),
                     move || !u3.game.borrow().can_redo(),
                     move || {
                         u4.edit(|g| g.redo());
@@ -1092,7 +1094,7 @@ fn control_pad(ui: Rc<Ui>) -> impl Piece {
             let (u1, u2) = (au.clone(), au.clone());
             action_button(
                 Glyph::Undo,
-                || tr("su_undo").format(),
+                || crate::res::str::su_undo().format(),
                 || false,
                 move || !u1.game.borrow().can_undo(),
                 move || {
@@ -1115,7 +1117,7 @@ fn control_pad(ui: Rc<Ui>) -> impl Piece {
                 let (u1, u2, u3, u4) = (su.clone(), su.clone(), su.clone(), su.clone());
                 split_button(
                     Glyph::Check,
-                    tr("su_commit"),
+                    crate::res::str::su_commit(),
                     move || u1.game.borrow().busy(),
                     move || {
                         u2.edit(|g| g.commit_checkpoint());
@@ -1123,7 +1125,7 @@ fn control_pad(ui: Rc<Ui>) -> impl Piece {
                     },
                     id!(su_commit),
                     Glyph::Cross,
-                    tr("su_revert"),
+                    crate::res::str::su_revert(),
                     move || u3.game.borrow().busy(),
                     move || {
                         u4.edit(|g| g.revert_checkpoint());
@@ -1138,7 +1140,7 @@ fn control_pad(ui: Rc<Ui>) -> impl Piece {
             let (u1, u2) = (au.clone(), au.clone());
             action_button(
                 Glyph::Flag,
-                || tr("su_checkpoint").format(),
+                || crate::res::str::su_checkpoint().format(),
                 || false,
                 move || u1.game.borrow().busy(),
                 move || {
@@ -1255,7 +1257,7 @@ fn number_key(ui: Rc<Ui>, digit: u8) -> AnyPiece {
     .on_tap(move || tu.enter(digit))
     .on_key(move |k| ku.key(k))
     .a11y(move |a| {
-        a.label(tr("su_key_a11y").arg("n", digit as f64))
+        a.label(crate::res::str::su_key_a11y(digit as f64))
             .role(Role::Button)
     })
     .id(id!(su_key, digit))
@@ -1480,9 +1482,14 @@ fn pause_menu(ui: Rc<Ui>) -> AnyPiece {
     // Resume is always offered: over a finished puzzle it just puts the menu away.
     let resume = {
         let u = ui.clone();
-        menu_button(tr("gk_resume"), GREEN, id!(su_resume), move || {
-            u.show(Overlay::None);
-        })
+        menu_button(
+            gamekit::res::str::gk_resume(),
+            GREEN,
+            id!(su_resume),
+            move || {
+                u.show(Overlay::None);
+            },
+        )
     };
     let give_up = {
         let u = ui.clone();
@@ -1490,47 +1497,58 @@ fn pause_menu(ui: Rc<Ui>) -> AnyPiece {
             move || live,
             move || {
                 let u = u.clone();
-                menu_button(tr("su_give_up"), AMBER, id!(su_give_up), move || {
-                    let u = u.clone();
-                    day_core::task(async move {
-                        let sure = Alert::new(tr("su_give_up_title"))
-                            .message(tr("su_give_up_message"))
-                            .destructive(tr("su_give_up_confirm"), true)
-                            .cancel(tr("gk_cancel"))
-                            .present()
-                            .await;
-                        if sure == Some(true) {
-                            u.edit(|g| g.give_up());
-                            u.show(Overlay::None);
-                            u.cue(&cues::OVER_PUZZLE);
-                        }
-                    });
-                })
+                menu_button(
+                    crate::res::str::su_give_up(),
+                    AMBER,
+                    id!(su_give_up),
+                    move || {
+                        let u = u.clone();
+                        day_core::task(async move {
+                            let sure = Alert::new(crate::res::str::su_give_up_title())
+                                .message(crate::res::str::su_give_up_message())
+                                .destructive(crate::res::str::su_give_up_confirm(), true)
+                                .cancel(gamekit::res::str::gk_cancel())
+                                .present()
+                                .await;
+                            if sure == Some(true) {
+                                u.edit(|g| g.give_up());
+                                u.show(Overlay::None);
+                                u.cue(&cues::OVER_PUZZLE);
+                            }
+                        });
+                    },
+                )
             },
         )
     };
     let (u1, u2, u3) = (ui.clone(), ui.clone(), ui.clone());
     card_frame(
         column((
-            label(tr("gk_paused"))
+            label(gamekit::res::str::gk_paused())
                 .font(Font::LargeTitle)
                 .weight(FontWeight::Black)
                 .color(Color::WHITE),
             resume,
-            menu_button(tr("gk_new_game"), KEY_BLUE, id!(su_new_game), move || {
-                u1.push(Overlay::Difficulty)
-            }),
-            menu_button(tr("gk_settings"), SLATE, id!(su_settings), move || {
-                u2.push(Overlay::Settings)
-            }),
             menu_button(
-                tr("gk_instructions"),
+                gamekit::res::str::gk_new_game(),
+                KEY_BLUE,
+                id!(su_new_game),
+                move || u1.push(Overlay::Difficulty),
+            ),
+            menu_button(
+                gamekit::res::str::gk_settings(),
+                SLATE,
+                id!(su_settings),
+                move || u2.push(Overlay::Settings),
+            ),
+            menu_button(
+                gamekit::res::str::gk_instructions(),
                 INDIGO,
                 id!(su_instructions),
                 move || u3.push(Overlay::Instructions),
             ),
             give_up,
-            menu_button(tr("gk_close"), RED, id!(su_quit), || {
+            menu_button(gamekit::res::str::gk_close(), RED, id!(su_quit), || {
                 nav_back();
             }),
         ))
@@ -1552,7 +1570,7 @@ fn solved_card(ui: Rc<Ui>) -> AnyPiece {
     };
     let record = if new_best {
         Some(
-            label(tr("su_new_best"))
+            label(crate::res::str::su_new_best())
                 .font(Font::Title3)
                 .bold()
                 .color(GOLD)
@@ -1560,7 +1578,7 @@ fn solved_card(ui: Rc<Ui>) -> AnyPiece {
         )
     } else if best > 0 {
         Some(
-            label(tr("su_best").arg("time", fmt_time(best)))
+            label(crate::res::str::su_best(fmt_time(best)))
                 .font(Font::Subheadline)
                 .color(TEXT_DIM)
                 .any(),
@@ -1571,14 +1589,16 @@ fn solved_card(ui: Rc<Ui>) -> AnyPiece {
     let u = ui;
     card_frame(
         column((
-            label(tr("su_stars")).font(Font::Title),
-            label(tr("su_solved_title"))
+            label(crate::res::str::su_stars()).font(Font::Title),
+            label(crate::res::str::su_solved_title())
                 .font(Font::LargeTitle)
                 .weight(FontWeight::Black)
                 .color(GOLD)
                 .align(TextAlign::Center),
             column((
-                label(tr("su_time")).font(Font::Caption).color(TEXT_DIM),
+                label(crate::res::str::su_time())
+                    .font(Font::Caption)
+                    .color(TEXT_DIM),
                 label(fmt_time(elapsed))
                     .font(Font::Title3)
                     .bold()
@@ -1590,12 +1610,12 @@ fn solved_card(ui: Rc<Ui>) -> AnyPiece {
             .align(HAlign::Center),
             record,
             menu_button(
-                tr("gk_play_again"),
+                gamekit::res::str::gk_play_again(),
                 KEY_BLUE,
                 id!(su_play_again),
                 move || u.push(Overlay::Difficulty),
             ),
-            menu_button(tr("gk_close"), RED, id!(su_quit), || {
+            menu_button(gamekit::res::str::gk_close(), RED, id!(su_quit), || {
                 nav_back();
             }),
         ))
@@ -1658,12 +1678,12 @@ fn difficulty_picker(ui: Rc<Ui>) -> AnyPiece {
     let u = ui;
     card_frame(
         column((
-            label(tr("su_choose_difficulty"))
+            label(crate::res::str::su_choose_difficulty())
                 .font(Font::Title2)
                 .bold()
                 .color(Color::WHITE),
             column(cards).spacing(Space::M),
-            button(tr("gk_cancel"))
+            button(gamekit::res::str::gk_cancel())
                 .action(move || u.pop())
                 .id(id!(su_cancel)),
         ))
@@ -1710,7 +1730,7 @@ fn settings_card(ui: Rc<Ui>) -> AnyPiece {
     let solved = {
         let u = ui.clone();
         setting_row(
-            tr("su_puzzles_solved"),
+            crate::res::str::su_puzzles_solved(),
             label(move || {
                 u.board.track();
                 u.game.borrow().records.solved.to_string()
@@ -1721,14 +1741,14 @@ fn settings_card(ui: Rc<Ui>) -> AnyPiece {
             .any(),
         )
     };
-    let reset = button(tr("su_reset_records"))
+    let reset = button(crate::res::str::su_reset_records())
         .tint(RED)
         .action(|| {
             day_core::task(async {
-                let sure = Alert::new(tr("su_reset_title"))
-                    .message(tr("su_reset_message"))
-                    .destructive(tr("gk_reset_confirm"), true)
-                    .cancel(tr("gk_cancel"))
+                let sure = Alert::new(crate::res::str::su_reset_title())
+                    .message(crate::res::str::su_reset_message())
+                    .destructive(gamekit::res::str::gk_reset_confirm(), true)
+                    .cancel(gamekit::res::str::gk_cancel())
                     .present()
                     .await;
                 if sure == Some(true) {
@@ -1741,18 +1761,21 @@ fn settings_card(ui: Rc<Ui>) -> AnyPiece {
     card_frame(
         scroll(
             column((
-                label(tr("gk_settings"))
+                label(gamekit::res::str::gk_settings())
                     .font(Font::Title2)
                     .bold()
                     .color(Color::WHITE),
-                heading(tr("nav_sudoku")),
-                setting_row(tr("gk_sounds"), toggle(ui.sounds).id(id!(su_sounds)).any()),
+                heading(crate::res::str::nav_sudoku()),
                 setting_row(
-                    tr("gk_vibrations"),
+                    gamekit::res::str::gk_sounds(),
+                    toggle(ui.sounds).id(id!(su_sounds)).any(),
+                ),
+                setting_row(
+                    gamekit::res::str::gk_vibrations(),
                     toggle(ui.vibrations).id(id!(su_vibrations)).any(),
                 ),
                 setting_row(
-                    tr("su_default_difficulty"),
+                    crate::res::str::su_default_difficulty(),
                     picker(
                         ui.default_difficulty,
                         DIFFICULTIES.map(|d| (d, difficulty_label(d))),
@@ -1762,7 +1785,7 @@ fn settings_card(ui: Rc<Ui>) -> AnyPiece {
                     .any(),
                 ),
                 setting_row(
-                    tr("su_digit_font"),
+                    crate::res::str::su_digit_font(),
                     // Font names are the fonts' own, the same in every language.
                     picker(digit_choice(), DIGIT_FONTS.map(|f| (f, f.family())))
                         .menu()
@@ -1787,12 +1810,12 @@ fn settings_card(ui: Rc<Ui>) -> AnyPiece {
                 .grow(Dimension::Width)
                 .max_width(chrome::CARD_W)
                 .height(44.0),
-                heading(tr("su_records")),
+                heading(crate::res::str::su_records()),
                 column(record_rows).spacing(Space::S),
                 solved,
-                heading(tr("gk_data")),
+                heading(gamekit::res::str::gk_data()),
                 reset,
-                button(tr("gk_done"))
+                button(gamekit::res::str::gk_done())
                     .prominent()
                     .action(move || done.pop())
                     .id(id!(su_done)),
@@ -1823,35 +1846,35 @@ fn instructions_card(ui: Rc<Ui>) -> AnyPiece {
     };
     let done = ui;
     let body = column((
-        para(tr("su_help_intro")),
-        heading(tr("su_help_play")),
-        para(tr("su_help_play_1")),
-        para(tr("su_help_play_2")),
-        para(tr("su_help_play_3")),
-        para(tr("su_help_play_4")),
-        para(tr("su_help_play_5")),
-        heading(tr("su_help_checkpoint")),
-        para(tr("su_help_checkpoint_1")),
-        para(tr("su_help_checkpoint_2")),
+        para(crate::res::str::su_help_intro()),
+        heading(crate::res::str::su_help_play()),
+        para(crate::res::str::su_help_play_1()),
+        para(crate::res::str::su_help_play_2()),
+        para(crate::res::str::su_help_play_3()),
+        para(crate::res::str::su_help_play_4()),
+        para(crate::res::str::su_help_play_5()),
+        heading(crate::res::str::su_help_checkpoint()),
+        para(crate::res::str::su_help_checkpoint_1()),
+        para(crate::res::str::su_help_checkpoint_2()),
     ))
     .spacing(10.0)
     .align(HAlign::Leading);
     let tail = column((
-        heading(tr("su_help_undo")),
-        para(tr("su_help_undo_1")),
-        para(tr("su_help_undo_2")),
-        heading(tr("su_help_win")),
-        para(tr("su_help_win_1")),
-        para(tr("su_help_win_2")),
-        para(tr("su_help_win_3")),
-        para(tr("su_help_win_4")),
+        heading(crate::res::str::su_help_undo()),
+        para(crate::res::str::su_help_undo_1()),
+        para(crate::res::str::su_help_undo_2()),
+        heading(crate::res::str::su_help_win()),
+        para(crate::res::str::su_help_win_1()),
+        para(crate::res::str::su_help_win_2()),
+        para(crate::res::str::su_help_win_3()),
+        para(crate::res::str::su_help_win_4()),
     ))
     .spacing(10.0)
     .align(HAlign::Leading);
     // The title and Done stay in the card's chrome; only the text between them scrolls.
     card_frame(
         column((
-            label(tr("nav_sudoku"))
+            label(crate::res::str::nav_sudoku())
                 .font(Font::Title2)
                 .bold()
                 .color(Color::WHITE),
@@ -1863,7 +1886,7 @@ fn instructions_card(ui: Rc<Ui>) -> AnyPiece {
                     .max_width(chrome::CARD_W),
             )
             .max_height(360.0),
-            button(tr("gk_done"))
+            button(gamekit::res::str::gk_done())
                 .prominent()
                 .action(move || done.pop())
                 .id(id!(su_help_done)),

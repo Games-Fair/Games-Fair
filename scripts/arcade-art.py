@@ -40,7 +40,7 @@ def vector_sprite(filename, element, view, dependencies=()):
     ns = 'http://www.w3.org/2000/svg'
     ET.register_namespace('', ns)
     svg = ET.Element(f'{{{ns}}}svg', {'viewBox': view})
-    svg.append(ET.Comment(' SPDX-License-Identifier: GPL-2.0-or-later '))
+    svg.append(ET.Comment(' SPDX-License-Identifier: CC-BY-SA-4.0 '))
     defs = ET.SubElement(svg, f'{{{ns}}}defs')
     for name in dependencies:
         defs.append(deepcopy(root.find(f".//*[@id='{name}']")))

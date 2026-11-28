@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 //! Pipes: rotate a scrambled network, lock settled tiles, and connect every branch.
-use day_localization_ui::tr;
+day_localization_ui::locales!();
+
 use day_pieces::prelude::*;
 use day_spec::Key;
 use gamekit::chrome::{self, Feedback, Help, Sfx, cues, sfx};
@@ -200,22 +201,28 @@ impl Ui {
             .iter()
             .enumerate()
             .filter(|(_, bit)| g.tiles[i] & **bit != 0)
-            .map(|(d, _)| tr(["pp_north", "pp_east", "pp_south", "pp_west"][d]).format())
+            .map(|(d, _)| {
+                [
+                    crate::res::str::pp_north(),
+                    crate::res::str::pp_east(),
+                    crate::res::str::pp_south(),
+                    crate::res::str::pp_west(),
+                ][d]
+                    .format()
+            })
             .collect();
-        tr("pp_selection")
-            .arg("row", (i / g.size + 1) as f64)
-            .arg("column", (i % g.size + 1) as f64)
-            .arg("ports", directions.join(", "))
-            .arg(
-                "state",
-                tr(if g.locked[i] {
-                    "pp_locked"
-                } else {
-                    "pp_unlocked"
-                })
-                .format(),
-            )
-            .format()
+        crate::res::str::pp_selection(crate::res::str::PpSelection {
+            row: (i / g.size + 1) as f64,
+            column: (i % g.size + 1) as f64,
+            ports: directions.join(", "),
+            state: if g.locked[i] {
+                crate::res::str::pp_locked()
+            } else {
+                crate::res::str::pp_unlocked()
+            }
+            .format(),
+        })
+        .format()
     }
 }
 
@@ -284,12 +291,14 @@ pub fn pipes_page() -> AnyPiece {
         ui.push(Overlay::Help);
     }
     let (p, m, c, s, l) = (ui.clone(), ui.clone(), ui.clone(), ui.clone(), ui.clone());
-    let header = chrome::game_header(tr("nav_pipes"), id!(pp_pause), move || p.pause());
+    let header = chrome::game_header(crate::res::str::nav_pipes(), id!(pp_pause), move || {
+        p.pause()
+    });
     let stats = chrome::info_row(vec![
         // Wide enough for the counters these two reach, so a growing number never shifts the
         // row under the header.
         chrome::info_stat(
-            tr("pp_moves"),
+            crate::res::str::pp_moves(),
             move || {
                 m.repaint.track();
                 m.game.borrow().moves.to_string()
@@ -300,7 +309,7 @@ pub fn pipes_page() -> AnyPiece {
         .min_width(96.0)
         .any(),
         chrome::info_stat(
-            tr("pp_connected"),
+            crate::res::str::pp_connected(),
             move || {
                 c.repaint.track();
                 let net = c.network.borrow();
@@ -313,7 +322,7 @@ pub fn pipes_page() -> AnyPiece {
         .any(),
     ]);
     let controls = row((
-        label(tr("pp_lock_mode")).color(chrome::TEXT),
+        label(crate::res::str::pp_lock_mode()).color(chrome::TEXT),
         toggle(ui.lock_mode).id(id!(pp_lock_mode)),
     ))
     .spacing(10.0)
@@ -323,11 +332,11 @@ pub fn pipes_page() -> AnyPiece {
         stats,
         label(move || {
             s.repaint.track();
-            tr(if s.network.borrow().solved() {
-                "pp_solved"
+            if s.network.borrow().solved() {
+                crate::res::str::pp_solved()
             } else {
-                "pp_goal"
-            })
+                crate::res::str::pp_goal()
+            }
             .format()
         })
         .color(chrome::TEXT)
@@ -408,7 +417,7 @@ fn board_canvas(ui: Rc<Ui>) -> AnyPiece {
     })
     .on_key(move |event| k.key(event.key))
     .focused(ui.focus)
-    .a11y(|a| a.label(tr("pp_board_a11y")))
+    .a11y(|a| a.label(crate::res::str::pp_board_a11y()))
     .id(id!(pp_board))
     .grow(Dimension::Both)
     .any()
@@ -563,12 +572,12 @@ fn overlays(ui: Rc<Ui>) -> AnyPiece {
 fn overlay_card(ui: Rc<Ui>, kind: Overlay) -> AnyPiece {
     if kind == Overlay::Help {
         return chrome::instructions_card(
-            tr("nav_pipes"),
+            crate::res::str::nav_pipes(),
             vec![
-                Help::Para(tr("pp_help_goal")),
-                Help::Para(tr("pp_help_controls")),
-                Help::Para(tr("pp_help_locks")),
-                Help::Para(tr("pp_help_keys")),
+                Help::Para(crate::res::str::pp_help_goal()),
+                Help::Para(crate::res::str::pp_help_controls()),
+                Help::Para(crate::res::str::pp_help_locks()),
+                Help::Para(crate::res::str::pp_help_keys()),
             ],
             id!(pp_help_done),
             move || ui.pop(),
@@ -577,41 +586,47 @@ fn overlay_card(ui: Rc<Ui>, kind: Overlay) -> AnyPiece {
         .any();
     }
     let mut items = Vec::new();
-    let action = |key: &'static str, id: ElementId, tint: Color, overlay: Overlay| {
+    let action = |title: day_localization_ui::LocalizedText,
+                  id: ElementId,
+                  tint: Color,
+                  overlay: Overlay| {
         let u = ui.clone();
-        chrome::menu_button(tr(key), tint, id, move || u.push(overlay))
+        chrome::menu_button(title, tint, id, move || u.push(overlay))
     };
     match kind {
         Overlay::Pause => {
-            items.push(chrome::card_title(tr("gk_paused"), Color::WHITE));
+            items.push(chrome::card_title(
+                gamekit::res::str::gk_paused(),
+                Color::WHITE,
+            ));
             let u = ui.clone();
             items.push(chrome::menu_button(
-                tr("gk_resume"),
+                gamekit::res::str::gk_resume(),
                 chrome::GREEN,
                 id!(pp_resume),
                 move || u.show(Overlay::None),
             ));
             items.push(action(
-                "gk_new_game",
+                gamekit::res::str::gk_new_game(),
                 id!(pp_new_game),
                 chrome::BLUE,
                 Overlay::NewGame,
             ));
             let u = ui.clone();
             items.push(chrome::menu_button(
-                tr("pp_restart"),
+                crate::res::str::pp_restart(),
                 chrome::AMBER,
                 id!(pp_restart),
                 move || u.restart(),
             ));
             items.push(action(
-                "gk_settings",
+                gamekit::res::str::gk_settings(),
                 id!(pp_settings),
                 chrome::SLATE,
                 Overlay::Settings,
             ));
             items.push(action(
-                "gk_instructions",
+                gamekit::res::str::gk_instructions(),
                 id!(pp_instructions),
                 chrome::INDIGO,
                 Overlay::Help,
@@ -619,15 +634,18 @@ fn overlay_card(ui: Rc<Ui>, kind: Overlay) -> AnyPiece {
             items.push(chrome::close_game_button(chrome::RED, id!(pp_quit)));
         }
         Overlay::NewGame => {
-            items.push(chrome::card_title(tr("gk_new_game"), Color::WHITE));
-            items.push(label(tr("pp_size")).color(chrome::TEXT).any());
+            items.push(chrome::card_title(
+                gamekit::res::str::gk_new_game(),
+                Color::WHITE,
+            ));
+            items.push(label(crate::res::str::pp_size()).color(chrome::TEXT).any());
             items.push(
                 picker(
                     ui.size_choice,
                     [
-                        (SIZES[0], tr("pp_small")),
-                        (SIZES[1], tr("pp_medium")),
-                        (SIZES[2], tr("pp_large")),
+                        (SIZES[0], crate::res::str::pp_small()),
+                        (SIZES[1], crate::res::str::pp_medium()),
+                        (SIZES[2], crate::res::str::pp_large()),
                     ],
                 )
                 .segmented()
@@ -636,60 +654,66 @@ fn overlay_card(ui: Rc<Ui>, kind: Overlay) -> AnyPiece {
             );
             let u = ui.clone();
             items.push(chrome::menu_button(
-                tr("pp_start"),
+                crate::res::str::pp_start(),
                 chrome::GREEN,
                 id!(pp_start),
                 move || u.start(),
             ));
             let u = ui.clone();
             items.push(chrome::menu_button(
-                tr("gk_cancel"),
+                gamekit::res::str::gk_cancel(),
                 chrome::SLATE,
                 id!(pp_cancel),
                 move || u.pop(),
             ));
         }
         Overlay::Settings => {
-            items.push(chrome::card_title(tr("gk_settings"), Color::WHITE));
+            items.push(chrome::card_title(
+                gamekit::res::str::gk_settings(),
+                Color::WHITE,
+            ));
             items.push(chrome::setting_row(
-                tr("gk_sounds"),
+                gamekit::res::str::gk_sounds(),
                 toggle(ui.sounds).id(id!(pp_sounds)).any(),
             ));
             items.push(chrome::setting_row(
-                tr("gk_vibrations"),
+                gamekit::res::str::gk_vibrations(),
                 toggle(ui.vibrations).id(id!(pp_vibrations)).any(),
             ));
             let u = ui.clone();
             items.push(chrome::menu_button(
-                tr("gk_done"),
+                gamekit::res::str::gk_done(),
                 chrome::GREEN,
                 id!(pp_done),
                 move || u.pop(),
             ));
         }
         Overlay::Result => {
-            items.push(chrome::card_title(tr("pp_solved"), chrome::GOLD));
+            items.push(chrome::card_title(
+                crate::res::str::pp_solved(),
+                chrome::GOLD,
+            ));
             let g = ui.game.borrow();
             let index = SIZES
                 .iter()
                 .position(|&n| n == g.size)
                 .expect("a game's size is always one of SIZES");
             items.push(chrome::stat(
-                tr("pp_moves"),
+                crate::res::str::pp_moves(),
                 g.moves.to_string(),
                 Font::Title2,
                 Color::WHITE,
                 id!(pp_final_moves),
             ));
             items.push(chrome::stat(
-                tr("pp_best"),
+                crate::res::str::pp_best(),
                 ui.records.borrow().best[index].map_or_else(|| "—".into(), |m| m.to_string()),
                 Font::Title2,
                 WATER,
                 id!(pp_best),
             ));
             items.push(action(
-                "gk_new_game",
+                gamekit::res::str::gk_new_game(),
                 id!(pp_play_again),
                 chrome::GREEN,
                 Overlay::NewGame,

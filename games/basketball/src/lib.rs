@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
+day_localization_ui::locales!();
+
 use day_localization_ui::LocalizedText;
 use day_pieces::prelude::*;
 use day_spec::Key;
 use day_spec::{Touch, TouchPhase};
-use game_resources::res;
 use gamekit::chrome::{self, Help};
 use gamekit::multiplayer::{self as party_ui, PlayerState};
 use std::{
@@ -77,17 +78,17 @@ impl Ui {
     }
     fn player(&self, i: usize) -> LocalizedText {
         if i >= self.game.borrow().humans {
-            res::str::party_computer()
+            gamekit::res::str::party_computer()
         } else {
-            res::str::party_player((i + 1) as f64)
+            gamekit::res::str::party_player((i + 1) as f64)
         }
     }
     fn outcome(&self) -> LocalizedText {
         let winners = self.game.borrow().winners();
         if winners.len() == 1 {
-            res::str::party_wins(self.player(winners[0]).format())
+            gamekit::res::str::party_wins(self.player(winners[0]).format())
         } else {
-            res::str::party_draw()
+            gamekit::res::str::party_draw()
         }
     }
     fn status(&self) -> String {
@@ -96,15 +97,15 @@ impl Ui {
         if g.finished {
             self.outcome().format()
         } else if g.countdown > 0.0 {
-            res::str::arena_countdown(g.countdown.ceil()).format()
+            gamekit::res::str::arena_countdown(g.countdown.ceil()).format()
         } else {
-            res::str::party_turn(self.player(g.turn).format()).format()
+            gamekit::res::str::party_turn(self.player(g.turn).format()).format()
         }
     }
     fn cue(&self) {
         chrome::sound(
             self.sounds.get_untracked(),
-            &res::assets::sounds::basketball::throw_wav,
+            &game_resources::res::assets::sounds::basketball::throw_wav,
             0.7,
         );
         chrome::haptic_pattern(self.vibrations.get_untracked(), chrome::cues::MEDIUM_BEAT);
@@ -212,7 +213,7 @@ pub fn basketball_page(players: usize) -> AnyPiece {
     let difficulty = game.difficulty;
     game.record_result();
     let ui = Rc::new(Ui {
-        sprite: gamekit::sprites::load(res::assets::basketball::ball_png),
+        sprite: gamekit::sprites::load(game_resources::res::assets::basketball::ball_png),
         drag: Cell::new(None),
         samples: RefCell::new(Vec::new()),
         players: Signal::new(game.humans),
@@ -268,7 +269,7 @@ pub fn basketball_page(players: usize) -> AnyPiece {
             chrome::draw_cross_glyph(d, c, 21.0, Color::hex(0x9DBCD0));
         })
         .on_tap(move || u.pause())
-        .a11y(|a| a.label(res::str::gk_paused()).role(Role::Button))
+        .a11y(|a| a.label(gamekit::res::str::gk_paused()).role(Role::Button))
         .id(id!(basketball_pause))
         .frame(44.0, 44.0)
         .padding(12.0),
@@ -293,12 +294,12 @@ pub fn basketball_page(players: usize) -> AnyPiece {
                     Event::Throw => {
                         chrome::sound(
                             step.sounds.get_untracked(),
-                            &res::assets::sounds::basketball::throw_wav,
+                            &game_resources::res::assets::sounds::basketball::throw_wav,
                             0.3,
                         );
                         chrome::sound_after(
                             step.sounds.get_untracked(),
-                            &res::assets::sounds::basketball::spawn_wav,
+                            &game_resources::res::assets::sounds::basketball::spawn_wav,
                             0.18,
                             90,
                         );
@@ -309,16 +310,16 @@ pub fn basketball_page(players: usize) -> AnyPiece {
                     }
                     Event::Bounce(force) | Event::Rim(force) if step.sound_wait.get() <= 0.0 => {
                         let clips = [
-                            res::assets::sounds::basketball::bounce_0_wav,
-                            res::assets::sounds::basketball::bounce_1_wav,
-                            res::assets::sounds::basketball::bounce_2_wav,
-                            res::assets::sounds::basketball::bounce_3_wav,
-                            res::assets::sounds::basketball::bounce_4_wav,
-                            res::assets::sounds::basketball::bounce_5_wav,
-                            res::assets::sounds::basketball::bounce_6_wav,
+                            game_resources::res::assets::sounds::basketball::bounce_0_wav,
+                            game_resources::res::assets::sounds::basketball::bounce_1_wav,
+                            game_resources::res::assets::sounds::basketball::bounce_2_wav,
+                            game_resources::res::assets::sounds::basketball::bounce_3_wav,
+                            game_resources::res::assets::sounds::basketball::bounce_4_wav,
+                            game_resources::res::assets::sounds::basketball::bounce_5_wav,
+                            game_resources::res::assets::sounds::basketball::bounce_6_wav,
                         ];
                         let clip = if matches!(event, Event::Rim(_)) {
-                            res::assets::sounds::basketball::rim_wav
+                            game_resources::res::assets::sounds::basketball::rim_wav
                         } else {
                             clips[(step.game.borrow().elapsed * 31.0) as usize % clips.len()]
                                 .clone()
@@ -341,7 +342,7 @@ pub fn basketball_page(players: usize) -> AnyPiece {
                     Event::Score => {
                         chrome::sound(
                             step.sounds.get_untracked(),
-                            &res::assets::sounds::basketball::score_wav,
+                            &game_resources::res::assets::sounds::basketball::score_wav,
                             0.65,
                         );
                         chrome::haptic_pattern(
@@ -353,7 +354,7 @@ pub fn basketball_page(players: usize) -> AnyPiece {
                         step.drag.set(None);
                         chrome::sound(
                             step.sounds.get_untracked(),
-                            &res::assets::sounds::basketball::turn_wav,
+                            &game_resources::res::assets::sounds::basketball::turn_wav,
                             0.7,
                         );
                         chrome::haptic_pattern(
@@ -371,7 +372,7 @@ pub fn basketball_page(players: usize) -> AnyPiece {
                 if age >= 1.3 {
                     chrome::sound(
                         step.sounds.get_untracked(),
-                        &res::assets::sounds::basketball::finish_wav,
+                        &game_resources::res::assets::sounds::basketball::finish_wav,
                         0.75,
                     );
                     chrome::haptic_pattern(
@@ -421,7 +422,7 @@ fn scores(ui: Rc<Ui>) -> AnyPiece {
                     } else {
                         PlayerState::Waiting
                     };
-                    let value = res::str::party_count(score[i] as f64);
+                    let value = gamekit::res::str::party_count(score[i] as f64);
                     party_ui::score_card(ui.player(i), value.clone(), value, i, state, None)
                 })
                 .collect::<Vec<_>>())
@@ -449,14 +450,14 @@ fn board(ui: Rc<Ui>) -> AnyPiece {
             d.drag.get().map(|(_, _, p, _)| p),
         );
         if d.game.borrow().finished {
-            party_art::confetti(draw, size, d.finish_age.get());
+            party_art::finish(draw, size, d.finish_age.get(), &d.game.borrow().winners());
         }
     })
     .on_touches(move |touches| t.touches(touches))
     .on_key(move |e| k.key(e.key, true))
     .focused(ui.focus)
     .a11y(move |a11y| {
-        a11y.label(res::str::basketball_board())
+        a11y.label(crate::res::str::basketball_board())
             .value(move || a.status())
     })
     .id(id!(basketball_board))
@@ -466,8 +467,8 @@ fn board(ui: Rc<Ui>) -> AnyPiece {
 fn card(ui: Rc<Ui>, o: Overlay) -> AnyPiece {
     if o == Overlay::Help {
         return chrome::instructions_card(
-            res::str::nav_basketball(),
-            vec![Help::Para(res::str::basketball_rules())],
+            crate::res::str::nav_basketball(),
+            vec![Help::Para(crate::res::str::basketball_rules())],
             id!(basketball_help_done),
             move || ui.show(ui.back.get()),
         )
@@ -480,17 +481,20 @@ fn card(ui: Rc<Ui>, o: Overlay) -> AnyPiece {
     };
     match o {
         Overlay::Pause => {
-            items.push(chrome::card_title(res::str::gk_paused(), Color::WHITE));
+            items.push(chrome::card_title(
+                gamekit::res::str::gk_paused(),
+                Color::WHITE,
+            ));
             let u = ui.clone();
             items.push(chrome::menu_button(
-                res::str::gk_resume(),
+                gamekit::res::str::gk_resume(),
                 chrome::GREEN,
                 id!(basketball_resume),
                 move || u.show(Overlay::None),
             ));
             let u = ui.clone();
             items.push(chrome::menu_button(
-                res::str::gk_new_game(),
+                gamekit::res::str::gk_new_game(),
                 chrome::BLUE,
                 id!(basketball_new_game),
                 move || {
@@ -499,13 +503,13 @@ fn card(ui: Rc<Ui>, o: Overlay) -> AnyPiece {
                 },
             ));
             items.push(action(
-                res::str::gk_settings(),
+                gamekit::res::str::gk_settings(),
                 chrome::SLATE,
                 id!(basketball_settings),
                 Overlay::Settings,
             ));
             items.push(action(
-                res::str::gk_instructions(),
+                gamekit::res::str::gk_instructions(),
                 chrome::INDIGO,
                 id!(basketball_instructions),
                 Overlay::Help,
@@ -513,41 +517,47 @@ fn card(ui: Rc<Ui>, o: Overlay) -> AnyPiece {
             items.push(chrome::close_game_button(chrome::RED, id!(basketball_quit)));
         }
         Overlay::Settings => {
-            items.push(chrome::card_title(res::str::gk_settings(), Color::WHITE));
+            items.push(chrome::card_title(
+                gamekit::res::str::gk_settings(),
+                Color::WHITE,
+            ));
             items.push(chrome::setting_row(
-                res::str::tf_difficulty(),
+                gamekit::res::str::tf_difficulty(),
                 picker(
                     ui.difficulty,
                     vec![
-                        (Difficulty::Easy, res::str::fs_easy()),
-                        (Difficulty::Medium, res::str::fs_medium()),
-                        (Difficulty::Hard, res::str::fs_hard()),
+                        (Difficulty::Easy, gamekit::res::str::gk_easy()),
+                        (Difficulty::Medium, gamekit::res::str::gk_medium()),
+                        (Difficulty::Hard, gamekit::res::str::gk_hard()),
                     ],
                 )
                 .id(id!(basketball_difficulty))
                 .any(),
             ));
             items.push(chrome::setting_row(
-                res::str::gk_sounds(),
+                gamekit::res::str::gk_sounds(),
                 toggle(ui.sounds).id(id!(basketball_sounds)).any(),
             ));
             items.push(chrome::setting_row(
-                res::str::gk_vibrations(),
+                gamekit::res::str::gk_vibrations(),
                 toggle(ui.vibrations).id(id!(basketball_vibrations)).any(),
             ));
             let u = ui.clone();
             items.push(chrome::menu_button(
-                res::str::gk_done(),
+                gamekit::res::str::gk_done(),
                 chrome::GREEN,
                 id!(basketball_done),
                 move || u.show(u.back.get()),
             ));
         }
         Overlay::Result => {
-            items.push(chrome::card_title(ui.outcome(), chrome::GOLD));
+            items.push(party_ui::result_banner(
+                ui.outcome(),
+                party_ui::winner_color(&ui.game.borrow().winners()),
+            ));
             items.push(scores(ui.clone()));
             items.push(
-                label(res::str::party_round_wins())
+                label(gamekit::res::str::party_round_wins())
                     .color(chrome::TEXT)
                     .font(Font::Caption)
                     .any(),
@@ -556,10 +566,12 @@ fn card(ui: Rc<Ui>, o: Overlay) -> AnyPiece {
             items.push(
                 row((0..ui.game.borrow().count)
                     .map(|i| {
-                        label(res::str::party_series_score(res::str::PartySeriesScore {
-                            player: ui.player(i).format(),
-                            wins: wins[i] as f64,
-                        }))
+                        label(gamekit::res::str::party_series_score(
+                            gamekit::res::str::PartySeriesScore {
+                                player: ui.player(i).format(),
+                                wins: wins[i] as f64,
+                            },
+                        ))
                         .font(Font::Caption)
                         .color(COLORS[i])
                         .any()
@@ -571,14 +583,14 @@ fn card(ui: Rc<Ui>, o: Overlay) -> AnyPiece {
             );
             let u = ui.clone();
             items.push(chrome::menu_button(
-                res::str::gk_play_again(),
+                gamekit::res::str::gk_play_again(),
                 chrome::GREEN,
                 id!(basketball_play_again),
                 move || u.start(),
             ));
             let u = ui.clone();
             items.push(chrome::menu_button(
-                res::str::gk_new_game(),
+                gamekit::res::str::gk_new_game(),
                 chrome::BLUE,
                 id!(basketball_change_players),
                 move || {
@@ -598,7 +610,7 @@ fn card(ui: Rc<Ui>, o: Overlay) -> AnyPiece {
         .any()
 }
 pub fn basketball_preview() -> AnyPiece {
-    let sprite = gamekit::sprites::load(res::assets::basketball::ball_png);
+    let sprite = gamekit::sprites::load(game_resources::res::assets::basketball::ball_png);
     let mut game = Game::new(2);
     game.ready_age = 1.0;
     canvas(move |d, size| {
@@ -626,17 +638,17 @@ pub fn basketball_preview() -> AnyPiece {
 }
 
 pub const SOUNDS: &[chrome::Sfx] = &[
-    res::assets::sounds::basketball::bounce_0_wav,
-    res::assets::sounds::basketball::bounce_1_wav,
-    res::assets::sounds::basketball::bounce_2_wav,
-    res::assets::sounds::basketball::bounce_3_wav,
-    res::assets::sounds::basketball::bounce_4_wav,
-    res::assets::sounds::basketball::bounce_5_wav,
-    res::assets::sounds::basketball::bounce_6_wav,
-    res::assets::sounds::basketball::rim_wav,
-    res::assets::sounds::basketball::throw_wav,
-    res::assets::sounds::basketball::spawn_wav,
-    res::assets::sounds::basketball::score_wav,
-    res::assets::sounds::basketball::turn_wav,
-    res::assets::sounds::basketball::finish_wav,
+    game_resources::res::assets::sounds::basketball::bounce_0_wav,
+    game_resources::res::assets::sounds::basketball::bounce_1_wav,
+    game_resources::res::assets::sounds::basketball::bounce_2_wav,
+    game_resources::res::assets::sounds::basketball::bounce_3_wav,
+    game_resources::res::assets::sounds::basketball::bounce_4_wav,
+    game_resources::res::assets::sounds::basketball::bounce_5_wav,
+    game_resources::res::assets::sounds::basketball::bounce_6_wav,
+    game_resources::res::assets::sounds::basketball::rim_wav,
+    game_resources::res::assets::sounds::basketball::throw_wav,
+    game_resources::res::assets::sounds::basketball::spawn_wav,
+    game_resources::res::assets::sounds::basketball::score_wav,
+    game_resources::res::assets::sounds::basketball::turn_wav,
+    game_resources::res::assets::sounds::basketball::finish_wav,
 ];

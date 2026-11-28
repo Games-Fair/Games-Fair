@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
+day_localization_ui::locales!();
+
 use day_localization_ui::LocalizedText;
 use day_pieces::prelude::*;
 use day_spec::Key;
 use day_spec::{Touch, TouchPhase};
-use game_resources::res;
 use gamekit::chrome::{self, Help};
 use gamekit::multiplayer::{self as party_ui, PlayerState};
 use std::{
@@ -77,17 +78,17 @@ impl Ui {
     }
     fn player(&self, i: usize) -> LocalizedText {
         if i >= self.game.borrow().humans {
-            res::str::party_computer()
+            gamekit::res::str::party_computer()
         } else {
-            res::str::party_player((i + 1) as f64)
+            gamekit::res::str::party_player((i + 1) as f64)
         }
     }
     fn outcome(&self) -> LocalizedText {
         let winners = self.game.borrow().winners();
         if winners.len() == 1 {
-            res::str::party_wins(self.player(winners[0]).format())
+            gamekit::res::str::party_wins(self.player(winners[0]).format())
         } else {
-            res::str::party_draw()
+            gamekit::res::str::party_draw()
         }
     }
     fn active_player(&self) -> Option<usize> {
@@ -100,11 +101,11 @@ impl Ui {
         if g.finished {
             self.outcome().format()
         } else if g.countdown > 0.0 {
-            res::str::arena_countdown(g.countdown.ceil()).format()
+            gamekit::res::str::arena_countdown(g.countdown.ceil()).format()
         } else {
-            res::str::party_status_detail(res::str::PartyStatusDetail {
-                status: res::str::party_everyone_plays().format(),
-                detail: res::str::arena_remaining((45.0 - g.elapsed).ceil()).format(),
+            gamekit::res::str::party_status_detail(gamekit::res::str::PartyStatusDetail {
+                status: gamekit::res::str::party_everyone_plays().format(),
+                detail: crate::res::str::arena_remaining((45.0 - g.elapsed).ceil()).format(),
             })
             .format()
         }
@@ -112,7 +113,7 @@ impl Ui {
     fn cue(&self) {
         chrome::sound(
             self.sounds.get_untracked(),
-            &res::assets::sounds::shared::tap_wav,
+            &game_resources::res::assets::sounds::shared::tap_wav,
             0.7,
         );
         chrome::haptic_pattern(self.vibrations.get_untracked(), chrome::cues::MEDIUM_BEAT);
@@ -273,7 +274,7 @@ pub fn paintfight_page(players: usize) -> AnyPiece {
     let status_tint = ui.clone();
     let content = chrome::game_frame(
         party_ui::header(
-            res::str::nav_paintfight(),
+            crate::res::str::nav_paintfight(),
             id!(paintfight_pause),
             move || u.pause(),
             move || title_tint.active_player(),
@@ -292,8 +293,8 @@ pub fn paintfight_page(players: usize) -> AnyPiece {
                     .id(id!(paintfight_status)),
                 scores(ui.clone()),
             ))
-            .spacing(4.0)
-            .padding(8.0)
+            .spacing(2.0)
+            .padding(Insets::horizontal(6.0))
             .grow(Dimension::Width)
             .any(),
         ),
@@ -332,9 +333,9 @@ pub fn paintfight_page(players: usize) -> AnyPiece {
                 chrome::haptic_pattern(step.vibrations.get_untracked(), chrome::cues::LIGHT_BEAT);
             }
             let clip = if g.collected {
-                Some(res::assets::sounds::shared::pluck_wav)
+                Some(game_resources::res::assets::sounds::shared::pluck_wav)
             } else if countdown != g.countdown.ceil() {
-                Some(res::assets::sounds::shared::tick_wav)
+                Some(game_resources::res::assets::sounds::shared::tick_wav)
             } else {
                 None
             };
@@ -348,7 +349,7 @@ pub fn paintfight_page(players: usize) -> AnyPiece {
                 if age >= 1.3 {
                     chrome::sound(
                         step.sounds.get_untracked(),
-                        &res::assets::sounds::shared::success_wav,
+                        &game_resources::res::assets::sounds::shared::success_wav,
                         0.75,
                     );
                     chrome::haptic_pattern(
@@ -404,13 +405,13 @@ fn scores(ui: Rc<Ui>) -> AnyPiece {
                     } else {
                         PlayerState::Out
                     };
-                    let value = res::str::party_area_percent(
+                    let value = gamekit::res::str::party_area_percent(
                         (score[i] as f64 * 1000.0 / (PAINT_W * PAINT_H) as f64).round() / 10.0,
                     );
                     party_ui::score_card(
                         ui.player(i),
                         value,
-                        res::str::party_area_percent(888.8),
+                        gamekit::res::str::party_area_percent(888.8),
                         i,
                         state,
                         None,
@@ -425,7 +426,7 @@ fn scores(ui: Rc<Ui>) -> AnyPiece {
     .any()
 }
 fn board(ui: Rc<Ui>) -> AnyPiece {
-    let rollers = gamekit::sprites::load(res::assets::paintfight::rollers_png);
+    let rollers = gamekit::sprites::load(game_resources::res::assets::paintfight::rollers_png);
     let d = ui.clone();
     let t = ui.clone();
     let k = ui.clone();
@@ -443,7 +444,7 @@ fn board(ui: Rc<Ui>) -> AnyPiece {
         );
         let g = d.game.borrow();
         if g.finished {
-            party_art::confetti(draw, size, d.finish_age.get());
+            party_art::finish(draw, size, d.finish_age.get(), &d.game.borrow().winners());
         }
     })
     .on_touches(move |touches| t.touches(touches))
@@ -451,7 +452,7 @@ fn board(ui: Rc<Ui>) -> AnyPiece {
     .on_key_up(move |e| up.key(e.key, false))
     .focused(ui.focus)
     .a11y(move |a11y| {
-        a11y.label(res::str::arena_board())
+        a11y.label(gamekit::res::str::arena_board())
             .value(move || a.status())
     })
     .id(id!(paintfight_board))
@@ -520,7 +521,7 @@ fn draw_game(
                 .then(Affine::translate(size.width / 2.0, size.height / 2.0)),
             |d| {
                 d.text(
-                    &res::str::party_count((45.0 - g.elapsed).ceil().max(0.0)).format(),
+                    &gamekit::res::str::party_count((45.0 - g.elapsed).ceil().max(0.0)).format(),
                     Point::new(0.0, 0.0),
                     TextStyle {
                         size: 66.0 * s,
@@ -582,9 +583,9 @@ fn draw_game(
         let offset = controls[i].unwrap_or_default();
         party_art::joystick(d, point(*p), s, color, Point::new(offset.x, offset.y));
         let text = if i < g.humans {
-            res::str::party_count((i + 1) as f64).format()
+            gamekit::res::str::party_count((i + 1) as f64).format()
         } else {
-            res::str::arena_ai().format()
+            gamekit::res::str::arena_ai().format()
         };
         d.text(
             &text,
@@ -600,7 +601,7 @@ fn draw_game(
     if g.countdown > 0.0 {
         let pulse = 1.0 + (g.countdown.fract()) * 0.15;
         d.text(
-            &res::str::party_count(g.countdown.ceil()).format(),
+            &gamekit::res::str::party_count(g.countdown.ceil()).format(),
             point(Vec2::new(WIDTH / 2.0, HEIGHT / 2.0)),
             TextStyle {
                 size: 78.0 * s * pulse,
@@ -614,10 +615,10 @@ fn draw_game(
 fn card(ui: Rc<Ui>, o: Overlay) -> AnyPiece {
     if o == Overlay::Help {
         return chrome::instructions_card(
-            res::str::nav_paintfight(),
+            crate::res::str::nav_paintfight(),
             vec![
-                Help::Para(res::str::arena_paint_rules()),
-                Help::Para(res::str::arena_controls()),
+                Help::Para(crate::res::str::arena_paint_rules()),
+                Help::Para(gamekit::res::str::arena_controls()),
             ],
             id!(paintfight_help_done),
             move || ui.show(ui.back.get()),
@@ -631,17 +632,20 @@ fn card(ui: Rc<Ui>, o: Overlay) -> AnyPiece {
     };
     match o {
         Overlay::Pause => {
-            items.push(chrome::card_title(res::str::gk_paused(), Color::WHITE));
+            items.push(chrome::card_title(
+                gamekit::res::str::gk_paused(),
+                Color::WHITE,
+            ));
             let u = ui.clone();
             items.push(chrome::menu_button(
-                res::str::gk_resume(),
+                gamekit::res::str::gk_resume(),
                 chrome::GREEN,
                 id!(paintfight_resume),
                 move || u.show(Overlay::None),
             ));
             let u = ui.clone();
             items.push(chrome::menu_button(
-                res::str::gk_new_game(),
+                gamekit::res::str::gk_new_game(),
                 chrome::BLUE,
                 id!(paintfight_new_game),
                 move || {
@@ -650,13 +654,13 @@ fn card(ui: Rc<Ui>, o: Overlay) -> AnyPiece {
                 },
             ));
             items.push(action(
-                res::str::gk_settings(),
+                gamekit::res::str::gk_settings(),
                 chrome::SLATE,
                 id!(paintfight_settings),
                 Overlay::Settings,
             ));
             items.push(action(
-                res::str::gk_instructions(),
+                gamekit::res::str::gk_instructions(),
                 chrome::INDIGO,
                 id!(paintfight_instructions),
                 Overlay::Help,
@@ -664,28 +668,34 @@ fn card(ui: Rc<Ui>, o: Overlay) -> AnyPiece {
             items.push(chrome::close_game_button(chrome::RED, id!(paintfight_quit)));
         }
         Overlay::Settings => {
-            items.push(chrome::card_title(res::str::gk_settings(), Color::WHITE));
+            items.push(chrome::card_title(
+                gamekit::res::str::gk_settings(),
+                Color::WHITE,
+            ));
             items.push(chrome::setting_row(
-                res::str::gk_sounds(),
+                gamekit::res::str::gk_sounds(),
                 toggle(ui.sounds).id(id!(paintfight_sounds)).any(),
             ));
             items.push(chrome::setting_row(
-                res::str::gk_vibrations(),
+                gamekit::res::str::gk_vibrations(),
                 toggle(ui.vibrations).id(id!(paintfight_vibrations)).any(),
             ));
             let u = ui.clone();
             items.push(chrome::menu_button(
-                res::str::gk_done(),
+                gamekit::res::str::gk_done(),
                 chrome::GREEN,
                 id!(paintfight_done),
                 move || u.show(u.back.get()),
             ));
         }
         Overlay::Result => {
-            items.push(chrome::card_title(ui.outcome(), chrome::GOLD));
+            items.push(party_ui::result_banner(
+                ui.outcome(),
+                party_ui::winner_color(&ui.game.borrow().winners()),
+            ));
             items.push(scores(ui.clone()));
             items.push(
-                label(res::str::party_round_wins())
+                label(gamekit::res::str::party_round_wins())
                     .color(chrome::TEXT)
                     .font(Font::Caption)
                     .any(),
@@ -694,10 +704,12 @@ fn card(ui: Rc<Ui>, o: Overlay) -> AnyPiece {
             items.push(
                 row((0..ui.game.borrow().count)
                     .map(|i| {
-                        label(res::str::party_series_score(res::str::PartySeriesScore {
-                            player: ui.player(i).format(),
-                            wins: wins[i] as f64,
-                        }))
+                        label(gamekit::res::str::party_series_score(
+                            gamekit::res::str::PartySeriesScore {
+                                player: ui.player(i).format(),
+                                wins: wins[i] as f64,
+                            },
+                        ))
                         .font(Font::Caption)
                         .color(COLORS[i])
                         .any()
@@ -709,14 +721,14 @@ fn card(ui: Rc<Ui>, o: Overlay) -> AnyPiece {
             );
             let u = ui.clone();
             items.push(chrome::menu_button(
-                res::str::gk_play_again(),
+                gamekit::res::str::gk_play_again(),
                 chrome::GREEN,
                 id!(paintfight_play_again),
                 move || u.start(),
             ));
             let u = ui.clone();
             items.push(chrome::menu_button(
-                res::str::gk_new_game(),
+                gamekit::res::str::gk_new_game(),
                 chrome::BLUE,
                 id!(paintfight_change_players),
                 move || {
@@ -736,7 +748,7 @@ fn card(ui: Rc<Ui>, o: Overlay) -> AnyPiece {
         .any()
 }
 pub fn paintfight_preview() -> AnyPiece {
-    let rollers = gamekit::sprites::load(res::assets::paintfight::rollers_png);
+    let rollers = gamekit::sprites::load(game_resources::res::assets::paintfight::rollers_png);
     let mut g = Game::new(2);
     g.countdown = 0.0;
     for y in 0..PAINT_H {

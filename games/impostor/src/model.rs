@@ -155,13 +155,16 @@ impl Game {
         }
         true
     }
+    pub fn won_round(&self, player: usize) -> bool {
+        self.impostors.contains(&player) != self.caught
+    }
     pub fn vote(&mut self, p: usize) -> bool {
         if self.phase != Phase::Voting || p >= self.count {
             return false;
         }
         self.caught = self.impostors.contains(&p);
         for i in 0..self.count {
-            if self.impostors.contains(&i) != self.caught {
+            if self.won_round(i) {
                 self.scores[i] += 1;
             }
         }

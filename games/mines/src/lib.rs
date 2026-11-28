@@ -9,12 +9,13 @@
 //! move a pointer, Space or Return uncovers, and F flags. The board turns with the window (tall on
 //! a phone, wide on a desktop) so its squares stay big enough to hit at any size.
 
+day_localization_ui::locales!();
+
 use std::cell::{Cell, RefCell};
 use std::f64::consts::TAU;
 use std::rc::Rc;
 
 use day_geometry::Affine;
-use day_localization_ui::tr;
 use day_part_haptics::Haptic;
 use day_pieces::prelude::*;
 use day_spec::Key;
@@ -98,9 +99,9 @@ fn fmt_time(secs: f64) -> String {
 
 fn difficulty_label(d: Difficulty) -> day_localization_ui::LocalizedText {
     match d {
-        Difficulty::Easy => tr("mi_easy"),
-        Difficulty::Medium => tr("mi_medium"),
-        Difficulty::Hard => tr("mi_hard"),
+        Difficulty::Easy => crate::res::str::mi_easy(),
+        Difficulty::Medium => crate::res::str::mi_medium(),
+        Difficulty::Hard => crate::res::str::mi_hard(),
     }
 }
 
@@ -694,7 +695,9 @@ pub fn mines_page() -> AnyPiece {
     };
     let pu = ui.clone();
     let content = chrome::game_frame(
-        chrome::game_header(tr("nav_mines"), id!(mi_pause), move || pu.pause()),
+        chrome::game_header(crate::res::str::nav_mines(), id!(mi_pause), move || {
+            pu.pause()
+        }),
         Some(info_bar(ui.clone())),
         board.any(),
         Some(flag_toggle(ui.clone())),
@@ -769,7 +772,7 @@ fn board_canvas(ui: Rc<Ui>) -> impl Piece {
     })
     .on_key(move |k| ku.key(k.key))
     .focused(ui.focus)
-    .a11y(|a| a.label(tr("mi_board_a11y")))
+    .a11y(|a| a.label(crate::res::str::mi_board_a11y()))
     .id(id!(mi_board))
     .grow(Dimension::Both)
 }
@@ -1108,7 +1111,7 @@ fn draw_mine(d: &mut Draw, c: Point, cell: f64) {
 fn info_bar(ui: Rc<Ui>) -> AnyPiece {
     let (mu, tu) = (ui.clone(), ui.clone());
     let mines = counter(
-        tr("mi_mines_left"),
+        crate::res::str::mi_mines_left(),
         move || {
             mu.hud.track();
             mu.board.borrow().mines_left().to_string()
@@ -1117,7 +1120,7 @@ fn info_bar(ui: Rc<Ui>) -> AnyPiece {
         id!(mi_mines_left),
     );
     let time = counter(
-        tr("mi_time"),
+        crate::res::str::mi_time(),
         move || {
             tu.hud.track();
             fmt_time(tu.board.borrow().elapsed)
@@ -1160,15 +1163,21 @@ fn flag_toggle(ui: Rc<Ui>) -> AnyPiece {
             fu.cue(&cues::TICK);
             fu.hud.notify();
         })
-        .a11y(|a| a.label(tr("mi_flag_mode_a11y")).role(Role::Button))
+        .a11y(|a| {
+            a.label(crate::res::str::mi_flag_mode_a11y())
+                .role(Role::Button)
+        })
         .id(id!(mi_flag_mode))
         .frame(44.0, 44.0)
     };
-    row((label(tr("mi_flag_mode")).color(chrome::TEXT), flag))
-        .spacing(10.0)
-        .align(VAlign::Center)
-        .padding(Space::S)
-        .any()
+    row((
+        label(crate::res::str::mi_flag_mode()).color(chrome::TEXT),
+        flag,
+    ))
+    .spacing(10.0)
+    .align(VAlign::Center)
+    .padding(Space::S)
+    .any()
 }
 
 fn counter(
@@ -1222,24 +1231,27 @@ fn pause_menu(ui: Rc<Ui>) -> AnyPiece {
     let (u1, u2, u3, u4) = (ui.clone(), ui.clone(), ui.clone(), ui.clone());
     chrome::card(
         column((
-            chrome::card_title(tr("gk_paused"), Color::WHITE),
-            chrome::menu_button(tr("gk_resume"), chrome::GREEN, id!(mi_resume), move || {
-                u1.show(Overlay::None)
-            }),
+            chrome::card_title(gamekit::res::str::gk_paused(), Color::WHITE),
             chrome::menu_button(
-                tr("gk_new_game"),
+                gamekit::res::str::gk_resume(),
+                chrome::GREEN,
+                id!(mi_resume),
+                move || u1.show(Overlay::None),
+            ),
+            chrome::menu_button(
+                gamekit::res::str::gk_new_game(),
                 chrome::BLUE,
                 id!(mi_new_game),
                 move || u2.push(Overlay::Picker),
             ),
             chrome::menu_button(
-                tr("gk_settings"),
+                gamekit::res::str::gk_settings(),
                 chrome::SLATE,
                 id!(mi_settings),
                 move || u3.push(Overlay::Settings),
             ),
             chrome::menu_button(
-                tr("gk_instructions"),
+                gamekit::res::str::gk_instructions(),
                 chrome::INDIGO,
                 id!(mi_instructions),
                 move || u4.push(Overlay::Instructions),
@@ -1284,12 +1296,13 @@ fn picker_card(ui: Rc<Ui>) -> AnyPiece {
                         .font(Font::Title3)
                         .bold()
                         .color(Color::WHITE),
-                    label(
-                        tr("mi_board_detail")
-                            .arg("cols", cols as f64)
-                            .arg("rows", board_rows as f64)
-                            .arg("mines", d.mines() as f64),
-                    )
+                    label(crate::res::str::mi_board_detail(
+                        crate::res::str::MiBoardDetail {
+                            cols: cols as f64,
+                            rows: board_rows as f64,
+                            mines: d.mines() as f64,
+                        },
+                    ))
                     .font(Font::Caption)
                     .color(chrome::TEXT_DIM),
                 ))
@@ -1313,12 +1326,12 @@ fn picker_card(ui: Rc<Ui>) -> AnyPiece {
     let u = ui;
     chrome::card(
         column((
-            label(tr("mi_choose"))
+            label(crate::res::str::mi_choose())
                 .font(Font::Title2)
                 .bold()
                 .color(Color::WHITE),
             column(rows).spacing(Space::M),
-            button(tr("gk_cancel"))
+            button(gamekit::res::str::gk_cancel())
                 .action(move || u.pop())
                 .id(id!(mi_cancel)),
         ))
@@ -1336,16 +1349,16 @@ fn end_card(ui: Rc<Ui>, won: bool) -> AnyPiece {
     let best = ui.records.borrow().best[d.index()];
     let new_best = ui.new_best.get();
     let (again_label, again_id) = if won {
-        (tr("gk_play_again"), id!(mi_play_again))
+        (gamekit::res::str::gk_play_again(), id!(mi_play_again))
     } else {
-        (tr("mi_try_again"), id!(mi_try_again))
+        (crate::res::str::mi_try_again(), id!(mi_try_again))
     };
     let (au, nu) = (ui.clone(), ui.clone());
     let best_line = when(
         move || best.is_some(),
         move || {
             chrome::stat(
-                tr("mi_best_time"),
+                crate::res::str::mi_best_time(),
                 best.map(fmt_time).unwrap_or_default(),
                 Font::Title3,
                 Color::WHITE,
@@ -1356,7 +1369,7 @@ fn end_card(ui: Rc<Ui>, won: bool) -> AnyPiece {
     let record = when(
         move || new_best,
         || {
-            label(tr("mi_new_best"))
+            label(crate::res::str::mi_new_best())
                 .font(Font::Headline)
                 .bold()
                 .color(chrome::GOLD)
@@ -1365,14 +1378,18 @@ fn end_card(ui: Rc<Ui>, won: bool) -> AnyPiece {
     chrome::card(
         column((
             chrome::card_title(
-                if won { tr("mi_swept") } else { tr("mi_boom") },
+                if won {
+                    crate::res::str::mi_swept()
+                } else {
+                    crate::res::str::mi_boom()
+                },
                 if won { chrome::GOLD } else { FLAG_RED },
             ),
             label(difficulty_label(d))
                 .font(Font::Headline)
                 .color(chrome::TEXT_DIM),
             chrome::stat(
-                tr("mi_time"),
+                crate::res::str::mi_time(),
                 fmt_time(secs),
                 Font::LargeTitle,
                 if won { chrome::GOLD } else { Color::WHITE },
@@ -1382,7 +1399,7 @@ fn end_card(ui: Rc<Ui>, won: bool) -> AnyPiece {
             record,
             chrome::menu_button(again_label, chrome::GREEN, again_id, move || au.new_game(d)),
             chrome::menu_button(
-                tr("gk_new_game"),
+                gamekit::res::str::gk_new_game(),
                 chrome::BLUE,
                 id!(mi_end_new_game),
                 move || nu.push(Overlay::Picker),
@@ -1416,11 +1433,12 @@ fn settings_card(ui: Rc<Ui>) -> AnyPiece {
         row((
             column((
                 label(difficulty_label(d)).color(chrome::TEXT),
-                label(
-                    tr("mi_record_line")
-                        .arg("won", f64::from(records.won[i]))
-                        .arg("played", f64::from(records.played[i])),
-                )
+                label(crate::res::str::mi_record_line(
+                    crate::res::str::MiRecordLine {
+                        won: f64::from(records.won[i]),
+                        played: f64::from(records.played[i]),
+                    },
+                ))
                 .font(Font::Caption)
                 .color(chrome::TEXT_DIM),
             ))
@@ -1434,14 +1452,14 @@ fn settings_card(ui: Rc<Ui>) -> AnyPiece {
         .max_width(chrome::CARD_W)
         .any()
     };
-    let reset = button(tr("mi_reset_records"))
+    let reset = button(crate::res::str::mi_reset_records())
         .tint(chrome::RED)
         .action(|| {
             day_core::task(async {
-                let sure = Alert::new(tr("mi_reset_records_title"))
-                    .message(tr("mi_reset_records_message"))
-                    .destructive(tr("gk_reset_confirm"), true)
-                    .cancel(tr("gk_cancel"))
+                let sure = Alert::new(crate::res::str::mi_reset_records_title())
+                    .message(crate::res::str::mi_reset_records_message())
+                    .destructive(gamekit::res::str::gk_reset_confirm(), true)
+                    .cancel(gamekit::res::str::gk_cancel())
                     .present()
                     .await;
                 if sure == Some(true) {
@@ -1453,26 +1471,29 @@ fn settings_card(ui: Rc<Ui>) -> AnyPiece {
     let done = ui.clone();
     chrome::card(
         column((
-            label(tr("gk_settings"))
+            label(gamekit::res::str::gk_settings())
                 .font(Font::Title2)
                 .bold()
                 .color(Color::WHITE),
-            chrome::section_heading(tr("nav_mines")),
-            chrome::setting_row(tr("gk_sounds"), toggle(ui.sounds).id(id!(mi_sounds)).any()),
+            chrome::section_heading(crate::res::str::nav_mines()),
             chrome::setting_row(
-                tr("gk_vibrations"),
+                gamekit::res::str::gk_sounds(),
+                toggle(ui.sounds).id(id!(mi_sounds)).any(),
+            ),
+            chrome::setting_row(
+                gamekit::res::str::gk_vibrations(),
                 toggle(ui.vibrations).id(id!(mi_vibrations)).any(),
             ),
             chrome::setting_row(
-                tr("mi_flag_mode"),
+                crate::res::str::mi_flag_mode(),
                 toggle(ui.flag_mode).id(id!(mi_flag_setting)).any(),
             ),
-            chrome::section_heading(tr("mi_records")),
+            chrome::section_heading(crate::res::str::mi_records()),
             line(Difficulty::Easy),
             line(Difficulty::Medium),
             line(Difficulty::Hard),
             reset,
-            button(tr("gk_done"))
+            button(gamekit::res::str::gk_done())
                 .prominent()
                 .action(move || done.pop())
                 .id(id!(mi_done)),
@@ -1486,16 +1507,16 @@ fn settings_card(ui: Rc<Ui>) -> AnyPiece {
 
 fn instructions_card(ui: Rc<Ui>) -> AnyPiece {
     chrome::instructions_card(
-        tr("nav_mines"),
+        crate::res::str::nav_mines(),
         vec![
-            Help::Para(tr("mi_help_intro")),
-            Help::Heading(tr("mi_help_play")),
-            Help::Para(tr("mi_help_play_1")),
-            Help::Para(tr("mi_help_play_2")),
-            Help::Para(tr("mi_help_play_3")),
-            Help::Para(tr("mi_help_play_4")),
-            Help::Heading(tr("mi_help_keys")),
-            Help::Para(tr("mi_help_keys_1")),
+            Help::Para(crate::res::str::mi_help_intro()),
+            Help::Heading(crate::res::str::mi_help_play()),
+            Help::Para(crate::res::str::mi_help_play_1()),
+            Help::Para(crate::res::str::mi_help_play_2()),
+            Help::Para(crate::res::str::mi_help_play_3()),
+            Help::Para(crate::res::str::mi_help_play_4()),
+            Help::Heading(crate::res::str::mi_help_keys()),
+            Help::Para(crate::res::str::mi_help_keys_1()),
         ],
         id!(mi_help_done),
         move || ui.pop(),

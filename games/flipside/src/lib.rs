@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 //! Flipside: shared canvas drawing, pure rules, and the standard gamekit shell.
-use day_localization_ui::tr;
+day_localization_ui::locales!();
+
 use day_pieces::prelude::*;
 use day_spec::Key;
-use game_resources::res;
 use gamekit::chrome::{self, Feedback, Help, Sfx, cues, sfx};
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
@@ -181,19 +181,20 @@ impl Ui {
         let i = self.cursor.get();
         let b = self.game.borrow().board;
         let state = if b.black & (1 << i) != 0 {
-            tr("fs_black")
+            crate::res::str::fs_black()
         } else if b.white & (1 << i) != 0 {
-            tr("fs_white")
+            crate::res::str::fs_white()
         } else if b.flips(i, b.turn) != 0 {
-            tr("fs_legal")
+            crate::res::str::fs_legal()
         } else {
-            tr("fs_empty")
+            crate::res::str::fs_empty()
         };
-        tr("fs_selection")
-            .arg("column", ((b'A' + (i % 8) as u8) as char).to_string())
-            .arg("row", (i / 8 + 1) as f64)
-            .arg("state", state.format())
-            .format()
+        crate::res::str::fs_selection(crate::res::str::FsSelection {
+            column: ((b'A' + (i % 8) as u8) as char).to_string(),
+            row: (i / 8 + 1) as f64,
+            state: state.format(),
+        })
+        .format()
     }
     fn status(&self) -> String {
         self.repaint.track();
@@ -202,14 +203,14 @@ impl Ui {
             return result(b).format();
         }
         let turn = if !self.human_turn() {
-            tr("fs_thinking")
+            crate::res::str::fs_thinking()
         } else if b.turn {
-            tr("fs_black_turn")
+            crate::res::str::fs_black_turn()
         } else {
-            tr("fs_white_turn")
+            crate::res::str::fs_white_turn()
         };
         if self.passed.get() {
-            tr("fs_passed").arg("turn", turn.format()).format()
+            crate::res::str::fs_passed(turn.format()).format()
         } else {
             turn.format()
         }
@@ -217,9 +218,9 @@ impl Ui {
 }
 fn result(b: Board) -> day_localization_ui::LocalizedText {
     match b.count(true).cmp(&b.count(false)) {
-        std::cmp::Ordering::Greater => tr("fs_black_wins"),
-        std::cmp::Ordering::Less => tr("fs_white_wins"),
-        std::cmp::Ordering::Equal => tr("fs_draw"),
+        std::cmp::Ordering::Greater => crate::res::str::fs_black_wins(),
+        std::cmp::Ordering::Less => crate::res::str::fs_white_wins(),
+        std::cmp::Ordering::Equal => crate::res::str::fs_draw(),
     }
 }
 
@@ -300,11 +301,13 @@ pub fn flipside_page_for_players(players: Option<usize>) -> AnyPiece {
         ui.push(Overlay::Help);
     }
     let (p, s, b, w) = (ui.clone(), ui.clone(), ui.clone(), ui.clone());
-    let header = chrome::game_header(tr("nav_flipside"), id!(fs_pause), move || p.pause());
+    let header = chrome::game_header(crate::res::str::nav_flipside(), id!(fs_pause), move || {
+        p.pause()
+    });
     let info = column((
         chrome::info_row(vec![
             chrome::info_stat(
-                tr("fs_black"),
+                crate::res::str::fs_black(),
                 move || {
                     b.repaint.track();
                     b.game.borrow().board.count(true).to_string()
@@ -315,7 +318,7 @@ pub fn flipside_page_for_players(players: Option<usize>) -> AnyPiece {
             .min_width(72.0)
             .any(),
             chrome::info_stat(
-                tr("fs_white"),
+                crate::res::str::fs_white(),
                 move || {
                     w.repaint.track();
                     w.game.borrow().board.count(false).to_string()
@@ -342,7 +345,7 @@ pub fn flipside_page_for_players(players: Option<usize>) -> AnyPiece {
             .color(chrome::TEXT)
             .align(TextAlign::Center)
             .id(id!(fs_selection)),
-        label(tr("fs_board_hint"))
+        label(crate::res::str::fs_board_hint())
             .font(Font::Caption)
             .color(chrome::TEXT_DIM)
             .align(TextAlign::Center),
@@ -408,7 +411,7 @@ fn board_canvas(ui: Rc<Ui>) -> AnyPiece {
     })
     .on_key(move |event| k.key(event.key))
     .focused(ui.focus)
-    .a11y(|a| a.label(tr("fs_board_a11y")))
+    .a11y(|a| a.label(crate::res::str::fs_board_a11y()))
     .id(id!(fs_board))
     .grow(Dimension::Both)
     .any()
@@ -549,13 +552,13 @@ fn overlays(ui: Rc<Ui>) -> AnyPiece {
 }
 fn difficulty_picker(selection: Signal<usize>) -> AnyPiece {
     column((
-        label(res::str::fs_difficulty()).color(chrome::TEXT),
+        label(gamekit::res::str::gk_difficulty()).color(chrome::TEXT),
         picker(
             selection,
             [
-                (0, res::str::fs_easy()),
-                (1, res::str::fs_medium()),
-                (2, res::str::fs_hard()),
+                (0, gamekit::res::str::gk_easy()),
+                (1, gamekit::res::str::gk_medium()),
+                (2, gamekit::res::str::gk_hard()),
             ],
         )
         .segmented()
@@ -569,12 +572,12 @@ fn difficulty_picker(selection: Signal<usize>) -> AnyPiece {
 fn overlay_card(ui: Rc<Ui>, kind: Overlay) -> AnyPiece {
     if kind == Overlay::Help {
         return chrome::instructions_card(
-            tr("nav_flipside"),
+            crate::res::str::nav_flipside(),
             vec![
-                Help::Para(tr("fs_help_rules")),
-                Help::Para(tr("fs_help_pass")),
-                Help::Para(tr("fs_help_solo")),
-                Help::Para(tr("fs_help_keys")),
+                Help::Para(crate::res::str::fs_help_rules()),
+                Help::Para(crate::res::str::fs_help_pass()),
+                Help::Para(crate::res::str::fs_help_solo()),
+                Help::Para(crate::res::str::fs_help_keys()),
             ],
             id!(fs_help_done),
             move || ui.pop(),
@@ -583,34 +586,40 @@ fn overlay_card(ui: Rc<Ui>, kind: Overlay) -> AnyPiece {
         .any();
     }
     let mut items: Vec<AnyPiece> = Vec::new();
-    let action = |key: &'static str, id: ElementId, tint: Color, overlay: Overlay| {
+    let action = |title: day_localization_ui::LocalizedText,
+                  id: ElementId,
+                  tint: Color,
+                  overlay: Overlay| {
         let u = ui.clone();
-        chrome::menu_button(tr(key), tint, id, move || u.push(overlay))
+        chrome::menu_button(title, tint, id, move || u.push(overlay))
     };
     match kind {
         Overlay::Pause => {
-            items.push(chrome::card_title(tr("gk_paused"), Color::WHITE));
+            items.push(chrome::card_title(
+                gamekit::res::str::gk_paused(),
+                Color::WHITE,
+            ));
             let u = ui.clone();
             items.push(chrome::menu_button(
-                tr("gk_resume"),
+                gamekit::res::str::gk_resume(),
                 chrome::GREEN,
                 id!(fs_resume),
                 move || u.show(Overlay::None),
             ));
             items.push(action(
-                "gk_new_game",
+                gamekit::res::str::gk_new_game(),
                 id!(fs_new_game),
                 chrome::BLUE,
                 Overlay::NewGame,
             ));
             items.push(action(
-                "gk_settings",
+                gamekit::res::str::gk_settings(),
                 id!(fs_settings),
                 chrome::SLATE,
                 Overlay::Settings,
             ));
             items.push(action(
-                "gk_instructions",
+                gamekit::res::str::gk_instructions(),
                 id!(fs_instructions),
                 chrome::INDIGO,
                 Overlay::Help,
@@ -621,46 +630,58 @@ fn overlay_card(ui: Rc<Ui>, kind: Overlay) -> AnyPiece {
             // Commit the desktop setup choices only when Start is pressed.
             let mode = Signal::new(ui.game.borrow().mode);
             let difficulty = Signal::new(ui.difficulty.get_untracked());
-            items.push(chrome::card_title(tr("gk_new_game"), Color::WHITE));
-            items.push(label(tr("fs_mode")).color(chrome::TEXT).any());
+            items.push(chrome::card_title(
+                gamekit::res::str::gk_new_game(),
+                Color::WHITE,
+            ));
+            items.push(label(crate::res::str::fs_mode()).color(chrome::TEXT).any());
             items.push(
-                picker(mode, [(0, tr("fs_solo")), (1, tr("fs_two_players"))])
-                    .segmented()
-                    .id(id!(fs_mode))
-                    .any(),
+                picker(
+                    mode,
+                    [
+                        (0, crate::res::str::fs_solo()),
+                        (1, gamekit::res::str::gk_two_players()),
+                    ],
+                )
+                .segmented()
+                .id(id!(fs_mode))
+                .any(),
             );
             items.push(difficulty_picker(difficulty));
             let u = ui.clone();
             items.push(chrome::menu_button(
-                tr("fs_start"),
+                crate::res::str::fs_start(),
                 chrome::GREEN,
                 id!(fs_start),
                 move || u.start(mode.get_untracked(), difficulty.get_untracked()),
             ));
             let u = ui.clone();
             items.push(chrome::menu_button(
-                tr("gk_cancel"),
+                gamekit::res::str::gk_cancel(),
                 chrome::SLATE,
                 id!(fs_cancel),
                 move || u.pop(),
             ));
         }
         Overlay::Settings => {
-            items.push(chrome::card_title(tr("gk_settings"), Color::WHITE));
+            items.push(chrome::card_title(
+                gamekit::res::str::gk_settings(),
+                Color::WHITE,
+            ));
             if ui.game.borrow().mode == 0 {
                 items.push(difficulty_picker(ui.difficulty));
             }
             items.push(chrome::setting_row(
-                tr("gk_sounds"),
+                gamekit::res::str::gk_sounds(),
                 toggle(ui.sounds).id(id!(fs_sounds)).any(),
             ));
             items.push(chrome::setting_row(
-                tr("gk_vibrations"),
+                gamekit::res::str::gk_vibrations(),
                 toggle(ui.vibrations).id(id!(fs_vibrations)).any(),
             ));
             let u = ui.clone();
             items.push(chrome::menu_button(
-                tr("gk_done"),
+                gamekit::res::str::gk_done(),
                 chrome::GREEN,
                 id!(fs_done),
                 move || u.pop(),
@@ -668,19 +689,27 @@ fn overlay_card(ui: Rc<Ui>, kind: Overlay) -> AnyPiece {
         }
         Overlay::Result => {
             let b = ui.game.borrow().board;
-            items.push(chrome::card_title(result(b), chrome::GOLD));
+            items.push(gamekit::multiplayer::result_banner(
+                result(b),
+                match b.count(true).cmp(&b.count(false)) {
+                    std::cmp::Ordering::Greater => Some(Color::hex(0x3C4656)),
+                    std::cmp::Ordering::Less => Some(Color::hex(0xEEE5CF)),
+                    std::cmp::Ordering::Equal => None,
+                },
+            ));
             items.push(
-                label(
-                    tr("fs_final_score")
-                        .arg("black", f64::from(b.count(true)))
-                        .arg("white", f64::from(b.count(false))),
-                )
+                label(crate::res::str::fs_final_score(
+                    crate::res::str::FsFinalScore {
+                        black: f64::from(b.count(true)),
+                        white: f64::from(b.count(false)),
+                    },
+                ))
                 .color(chrome::TEXT)
                 .id(id!(fs_result_score))
                 .any(),
             );
             items.push(action(
-                "gk_new_game",
+                gamekit::res::str::gk_new_game(),
                 id!(fs_play_again),
                 chrome::GREEN,
                 Overlay::NewGame,

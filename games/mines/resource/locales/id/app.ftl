@@ -1,0 +1,31 @@
+# SPDX-License-Identifier: CC-BY-SA-4.0
+
+nav_mines = Ranjau
+mi_mines_left = Ranjau
+mi_time = Waktu
+mi_flag_mode = Mode bendera
+mi_flag_mode_a11y = Mode bendera: ketuk untuk memasang bendera
+mi_board_a11y = Papan Ranjau
+mi_swept = BERSIH!
+mi_boom = DUAR!
+mi_best_time = Waktu terbaik
+mi_new_best = Waktu Terbaik Baru!
+mi_try_again = Coba Lagi
+mi_easy = Mudah
+mi_medium = Sedang
+mi_hard = Sulit
+mi_board_detail = { $cols } × { $rows } · { $mines } ranjau
+mi_choose = Pilih papan
+mi_records = Rekor
+mi_record_line = Menang { $won } dari { $played }
+mi_reset_records = Atur Ulang Rekor
+mi_reset_records_title = Reset rekor?
+mi_reset_records_message = Semua waktu terbaik dan jumlah permainan Ranjau akan dihapus permanen.
+mi_help_intro = Papan menyembunyikan ranjau. Buka semua petak tanpa ranjau untuk menang.
+mi_help_play = Cara bermain
+mi_help_play_1 = • Ketuk untuk membuka. **Ketukan pertama selalu aman** dan membuka area awal.
+mi_help_play_2 = • Angka menunjukkan ranjau di sekeliling, termasuk diagonal. Petak kosong membuka sekitarnya.
+mi_help_play_3 = • **Tahan petak** untuk memasang bendera, atau ketuk dalam **mode bendera**. Tahan bendera untuk melepasnya.
+mi_help_play_4 = • Ketuk angka yang semua benderanya terpasang untuk membuka tetangga lainnya. Bendera yang salah membuat langkah ini berbahaya.
+mi_help_keys = Papan ketik
+mi_help_keys_1 = • Panah memindahkan kursor; **Spasi** atau **Enter** membuka; **F** memasang atau melepas bendera.

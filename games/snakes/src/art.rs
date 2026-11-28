@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 use crate::model::{Game, HEIGHT, WIDTH};
 use day_pieces::prelude::*;
-use game_resources::res;
 use gamekit::sprites::{Ink, TEAM_INKS, VectorSprite};
 pub struct Sprites {
     heads: [VectorSprite; 4],
@@ -10,10 +9,18 @@ pub struct Sprites {
 impl Sprites {
     pub fn load() -> Self {
         Self {
-            heads: TEAM_INKS
-                .map(|rgb| VectorSprite::new(res::assets::snakes::head_svg, Ink::Team(rgb))),
-            bodies: TEAM_INKS
-                .map(|rgb| VectorSprite::new(res::assets::snakes::body_svg, Ink::Team(rgb))),
+            heads: TEAM_INKS.map(|rgb| {
+                VectorSprite::new(
+                    game_resources::res::assets::snakes::head_svg,
+                    Ink::Team(rgb),
+                )
+            }),
+            bodies: TEAM_INKS.map(|rgb| {
+                VectorSprite::new(
+                    game_resources::res::assets::snakes::body_svg,
+                    Ink::Team(rgb),
+                )
+            }),
         }
     }
 }
