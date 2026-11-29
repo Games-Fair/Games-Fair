@@ -84,7 +84,7 @@ impl BoardGame for Game {
         }]
     }
     fn set_option(&mut self, _: usize, v: usize) {
-        self.difficulty = v.min(2);
+        self.set_difficulty(v);
     }
     fn commands(&self) -> Vec<(day_localization_ui::LocalizedText, bool)> {
         vec![

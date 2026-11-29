@@ -196,6 +196,14 @@ impl Game {
         self.finished = false;
         true
     }
+    pub fn set_difficulty(&mut self, value: usize) {
+        let value = value.min(2);
+        if self.difficulty != value {
+            self.difficulty = value;
+            // A resting pile can cross the new overflow line without any fruit moving.
+            self.quiet_time = 0.0;
+        }
+    }
     pub fn pile_awake(&self) -> bool {
         !self.fruits.is_empty() && self.quiet_time < 0.5
     }
@@ -381,6 +389,12 @@ mod tests {
         }
         assert!(!g.pile_awake());
         assert!((g.fruits[0].p.y + g.fruits[0].radius() - FLOOR).abs() < 0.1);
+        g.set_difficulty(2);
+        assert!(g.pile_awake());
+        for _ in 0..60 {
+            g.tick(1.0 / 60.0);
+        }
+        assert!(!g.pile_awake());
         assert!(g.drop());
         assert!(g.pile_awake());
         assert!(g.undo());
