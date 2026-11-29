@@ -191,7 +191,7 @@ CI captures the store home screen in a separate debug launch on iOS and Android.
 To reproduce it locally, choose the corresponding target.
 
 ```sh
-day launch -t ios-uikit --env APPFAIR_STORE_SCREENSHOTS=1 --script dayscript/store/home.yaml
+day launch -t ios-uikit --env APPFAIR_STORE_SCREENSHOTS=1 --script dayscript/store-home.yaml
 ```
 
 This launch uses the target store's release catalog. The gameplay walkthroughs use the full

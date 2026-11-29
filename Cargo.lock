@@ -699,9 +699,9 @@ dependencies = [
 
 [[package]]
 name = "day-piece-appfair"
-version = "0.1.0"
+version = "0.1.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "5fe9dc1c3908809157d1218d2324cc742c0f35e6e03742e3ad72da0900bd7144"
+checksum = "0fabc5d55c80ca41638c7053454e31aac417d614ccbe0f943c33d797ad1bc23e"
 dependencies = [
  "day-app",
  "day-build",
@@ -710,6 +710,7 @@ dependencies = [
  "day-localization-ui",
  "day-part-http",
  "day-piece-settings",
+ "day-platform-android",
  "day-process",
  "day-reactive",
  "day-spec",

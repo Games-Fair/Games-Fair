@@ -77,7 +77,7 @@ jobs:
             if [[ -n "$slug" ]]; then capture_args+=(--device-slug "$slug"); fi
             "$DAY_BIN" launch "${capture_args[@]}" \
               --locales "en fr" --themes light --env APPFAIR_STORE_SCREENSHOTS=1 \
-              --script dayscript/store/home.yaml
+              --script dayscript/store-home.yaml
             ;;
         esac
       # Every language the app ships, read from resource/locales/, so a language added to the app
