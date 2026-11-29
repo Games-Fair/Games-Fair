@@ -5,10 +5,19 @@ flow:
   - tap: { id: home_players_1 }
   - pause: { secs: 0.3 }
   - assert_visible: { id: tile_sudoku }
+  - assert_visible: { id: tile_fruitmerge }
+  - navigate: { route: fruitmerge }
+  - tap: { id: fruitmerge_help_done, if_present: true }
+  - assert_visible: { id: fruitmerge_board }
+  - nav_back: {}
+  - wait_for: { id: tile_sudoku }
   - assert_visible: { id: tile_snakes }
   - assert_visible: { id: tile_pool }
   - assert_visible: { id: tile_samething }
   - assert_missing: { id: tile_charades }
+  - scroll_to: { id: tile_basketball }
+  # Both the layout frame and the native control must be within the top 24 points.
+  - assert_frame: { id: home_player_filter, relative_to: home, y: 12, tolerance: 12 }
   - tap: { id: home_players_2 }
   - pause: { secs: 0.3 }
   - assert_missing: { id: tile_sudoku }

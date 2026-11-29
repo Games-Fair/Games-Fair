@@ -68,6 +68,18 @@ jobs:
         android-material, ios-uikit: dayscript/smoke.yaml dayscript/games.yaml dayscript/flipside.yaml dayscript/pipes.yaml dayscript/catalog.yaml dayscript/party.yaml
       # Pins every game's RNG, so a scripted run meets the same puzzle and layout everywhere.
       launch-env: DAY_GAMES_SEED=15
+      # Only the store catalog launch gets the preview flag. Each store uses light captures.
+      script-setup: |
+        case "$DAY_SCRIPT_TARGET" in
+          ios-uikit|android-material)
+            slug=$(jq -r '.device_slug // empty' <<< "$DAY_SCRIPT_REPORT_CONTEXT")
+            capture_args=(--target "$DAY_SCRIPT_TARGET")
+            if [[ -n "$slug" ]]; then capture_args+=(--device-slug "$slug"); fi
+            "$DAY_BIN" launch "${capture_args[@]}" \
+              --locales "en fr" --themes light --env APPFAIR_STORE_SCREENSHOTS=1 \
+              --script dayscript/store/home.yaml
+            ;;
+        esac
       # Every language the app ships, read from resource/locales/, so a language added to the app
       # is walked through without editing this file. Each locale captures its own screenshots.
       #locales: all

@@ -114,6 +114,49 @@ impl BoardGame for Game {
         vec![]
     }
     fn draw(&self, d: &mut Draw, s: Size, sprites: &[Option<day_core::Bitmap>]) {
+        self.draw_board(d, s, sprites);
+        text(
+            d,
+            &self.status().format(),
+            Point::new(s.width * 0.5, 28.0),
+            14.0,
+            Color::hex(0x273A34),
+        );
+        if self.goal_age > 0.0 {
+            let scorer = self.last_scorer;
+            d.fill(
+                Shape::RoundedRect(
+                    Rect::new(
+                        s.width * 0.15,
+                        s.height * 0.43,
+                        s.width * 0.7,
+                        s.height * 0.14,
+                    ),
+                    22.0,
+                ),
+                COLORS[scorer],
+            );
+            text(
+                d,
+                &gamekit::res::str::party_player((scorer + 1) as f64).format(),
+                Point::new(s.width * 0.5, s.height * 0.47),
+                20.0,
+                Color::WHITE,
+            );
+            text(
+                d,
+                &gamekit::res::str::party_count(self.scores[scorer] as f64).format(),
+                Point::new(s.width * 0.5, s.height * 0.53),
+                44.0,
+                Color::WHITE,
+            );
+            gamekit::art::confetti(d, s, 2.0 - self.goal_age);
+        }
+    }
+}
+
+impl Game {
+    fn draw_board(&self, d: &mut Draw, s: Size, sprites: &[Option<day_core::Bitmap>]) {
         let bg = Color::hex([0xF89875, 0xA5D0DF, 0xB9DD8F, 0xFFE096][self.turn]);
         d.fill(Shape::Rect(Rect::new(0.0, 0.0, s.width, s.height)), bg);
         let k = scale(s);
@@ -313,43 +356,6 @@ impl BoardGame for Game {
             }
         }
         host::scores(d, s, self);
-        text(
-            d,
-            &self.status().format(),
-            Point::new(s.width * 0.5, 28.0),
-            14.0,
-            Color::hex(0x273A34),
-        );
-        if self.goal_age > 0.0 {
-            let scorer = self.last_scorer;
-            d.fill(
-                Shape::RoundedRect(
-                    Rect::new(
-                        s.width * 0.15,
-                        s.height * 0.43,
-                        s.width * 0.7,
-                        s.height * 0.14,
-                    ),
-                    22.0,
-                ),
-                COLORS[scorer],
-            );
-            text(
-                d,
-                &gamekit::res::str::party_player((scorer + 1) as f64).format(),
-                Point::new(s.width * 0.5, s.height * 0.47),
-                20.0,
-                Color::WHITE,
-            );
-            text(
-                d,
-                &gamekit::res::str::party_count(self.scores[scorer] as f64).format(),
-                Point::new(s.width * 0.5, s.height * 0.53),
-                44.0,
-                Color::WHITE,
-            );
-            gamekit::art::confetti(d, s, 2.0 - self.goal_age);
-        }
     }
 }
 
@@ -384,7 +390,7 @@ pub fn buttonsoccer_page(p: usize) -> AnyPiece {
 }
 pub fn buttonsoccer_preview() -> AnyPiece {
     let g = Game::new(2, 1);
-    canvas(move |d, s| g.draw(d, s, &[]))
+    canvas(move |d, s| g.draw_board(d, s, &[]))
         .grow(Dimension::Both)
         .any()
 }

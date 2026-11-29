@@ -498,28 +498,18 @@ fn draw_board(
         let center = Point::new(x + c * 0.5, y + c * 0.5);
         if let Some(sheet) = sprites {
             let tile = |index: u8| Rect::new(f64::from(index) * 192.0, 0.0, 192.0, 192.0);
-            let centered = |side: f64| Rect::new(-side * 0.5, -side * 0.5, side, side);
-            let angle = if column < 2.0 {
-                -std::f64::consts::FRAC_PI_2
-            } else {
-                std::f64::consts::FRAC_PI_2
-            };
-            d.transformed(
-                Affine::rotate(Angle::rad(angle)).then(Affine::translate(center.x, center.y)),
-                |d| {
-                    d.image_region(sheet, tile(0), centered(c * 0.73));
-                    let owner = g.cells[i];
-                    if owner > 0 && g.countdown <= 0.0 {
-                        let age = g.mole_age[i];
-                        let rise =
-                            (age / 0.16).clamp(0.0, 1.0) * ((1.4 - age) / 0.2).clamp(0.0, 1.0);
-                        let side = c * rise * 0.96;
-                        if side > 0.0 {
-                            d.image_region(sheet, tile(owner), centered(side));
-                        }
-                    }
-                },
-            );
+            let centered =
+                |side: f64| Rect::new(center.x - side * 0.5, center.y - side * 0.5, side, side);
+            d.image_region(sheet, tile(0), centered(c * 0.73));
+            let owner = g.cells[i];
+            if owner > 0 && g.countdown <= 0.0 {
+                let age = g.mole_age[i];
+                let rise = (age / 0.16).clamp(0.0, 1.0) * ((1.4 - age) / 0.2).clamp(0.0, 1.0);
+                let side = c * rise * 0.96;
+                if side > 0.0 {
+                    d.image_region(sheet, tile(owner), centered(side));
+                }
+            }
         }
         if hits[i] > 0.0 && !day_core::reduce_motion() {
             let t = 1.0 - hits[i];

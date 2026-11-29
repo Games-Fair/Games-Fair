@@ -28,6 +28,11 @@ the App Fair publishes this app under are separate, and live in `Day-appfair.tom
 
 ## The games
 
+Memory, Fruit Merge and Flipside are available in normal debug builds, on desktop and web,
+on iOS through alternative marketplaces, and on Android outside Google Play.
+The App Store, TestFlight and Google Play catalogs omit them. To change a game's
+distribution policy, edit `distribution_policy` in `src/lib.rs`.
+
 - **Solitaire.** Klondike, turning the stock one card at a time or three. With Winnable Deals
   Only on, a solver plays every deal through to a win before it reaches the table, and Hint
   shows a move on a winning line. Drag or tap cards; once every card is face up, the rest fly
@@ -139,7 +144,7 @@ you have changed keeps its own), and Reset all records, which clears every game'
 best times, and games won at once. About shows the version, links to this site and the source,
 and the licenses of the five bundled fonts. On a desktop, Settings… in the app menu (⌘, on a
 Mac) and About open them as windows. In the browser, the same two items are in the menu button
-at the top right. On a phone, the gear beside the home title presents them. The surface is Day's shared one
+at the top right. On a phone, the gear beside the player selector opens Settings. Both controls stay at the top as the games scroll. The surface is Day's shared one
 ([day-piece-settings](https://daybrite.dev/docs/settings)).
 
 The home screen is a grid of tiles that fills the window's width and adds a column whenever
@@ -181,6 +186,16 @@ the Settings window:
 ```sh
 day launch -p ios-uikit --script dayscript/games.yaml
 ```
+
+CI captures the store home screen in a separate debug launch on iOS and Android.
+To reproduce it locally, choose the corresponding target.
+
+```sh
+day launch -t ios-uikit --env APPFAIR_STORE_SCREENSHOTS=1 --script dayscript/store/home.yaml
+```
+
+This launch uses the target store's release catalog. The gameplay walkthroughs use the full
+debug catalog. Both store listings select the `store-home` capture.
 
 ## Inside the code
 

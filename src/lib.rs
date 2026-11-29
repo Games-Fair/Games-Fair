@@ -19,6 +19,7 @@ use std::f64::consts::TAU;
 mod orientation;
 
 use day::prelude::*;
+use day_piece_appfair::distribution::FeatureGate;
 use day_piece_settings::prelude::*;
 
 // Resolved from the app metadata, including flavor and target overrides when built with Day.
@@ -98,16 +99,33 @@ fn mobile_profile() -> bool {
 /// Covers parse incoming URLs and navigation requests independently of tile taps.
 #[derive(Clone, Copy, PartialEq)]
 struct GameRoute(Section);
+impl GameRoute {
+    fn for_section(game: Section) -> Option<Self> {
+        available(game, mobile_profile()).then_some(Self(game))
+    }
+}
 impl Route for GameRoute {
     fn key(&self) -> String {
         self.0.key()
     }
     fn from_key(key: &str) -> Option<Self> {
-        let game = Section::from_key(key)?;
-        available(game, mobile_profile()).then_some(Self(game))
+        Self::for_section(Section::from_key(key)?)
     }
 }
+/// Both the home grid and incoming game routes consult this catalog policy.
+fn distribution_policy(game: Section) -> FeatureGate {
+    match game {
+        Section::Memory | Section::FruitMerge | Section::Flipside => {
+            FeatureGate::IndependentDistribution
+        }
+        _ => FeatureGate::Everywhere,
+    }
+}
+
 fn available(game: Section, mobile: bool) -> bool {
+    if !distribution_policy(game).is_enabled() {
+        return false;
+    }
     mobile
         || !matches!(
             game,
@@ -365,7 +383,11 @@ fn tile(
     .padding(Space::M)
     .background(Color::rgba(1.0, 1.0, 1.0, 0.08))
     .corner_radius(20.0)
-    .on_tap(move || open.set(Some(GameRoute(section))))
+    .on_tap(move || {
+        if let Some(route) = GameRoute::for_section(section) {
+            open.set(Some(route));
+        }
+    })
     .a11y(move |a| a.label(a11y_title))
     .id(id)
     // Last, so the home grid sees a growing cell and stretches its columns to the width.
@@ -773,6 +795,11 @@ fn home_page(
             ))
             .spacing(6.0)
             .align(VAlign::Center)
+            .padding(Insets {
+                top: 12.0,
+                bottom: 8.0,
+                ..Insets::horizontal(20.0)
+            })
             .grow(Dimension::Width)
         },
     );
@@ -810,13 +837,9 @@ fn home_page(
     .spacing(Space::L)
     .fit(RowFit::WrapColumns { run_spacing: 16.0 });
     zstack((
-        scroll(
-            column((header, tiles))
-                .spacing(20.0)
-                .align(HAlign::Leading)
-                .padding(20.0),
-        )
-        .grow(Dimension::Both),
+        column((header, scroll(tiles.padding(20.0)).grow(Dimension::Both)))
+            .align(HAlign::Leading)
+            .grow(Dimension::Both),
         animation,
     ))
     .grow(Dimension::Both)
@@ -891,6 +914,24 @@ fn game_cover(
 #[cfg(test)]
 mod catalog_tests {
     use super::*;
+    #[test]
+    fn mobile_store_catalogs_exclude_only_the_channel_restricted_games() {
+        use day_piece_appfair::distribution::Distribution::*;
+        for game in CATALOG {
+            let restricted = matches!(
+                game,
+                Section::Memory | Section::FruitMerge | Section::Flipside
+            );
+            let policy = distribution_policy(game);
+            for source in [IosStandardOrUnknown, GooglePlay, AndroidUnknown] {
+                assert_eq!(policy.allows(source), !restricted, "{}", game.key());
+            }
+            for source in [IosMarketplace, AndroidOutsidePlay, OtherPlatform] {
+                assert!(policy.allows(source), "{}", game.key());
+            }
+        }
+    }
+
     #[test]
     fn player_counts_match_game_capabilities() {
         for p in 1..=4 {
