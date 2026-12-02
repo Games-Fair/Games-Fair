@@ -2,9 +2,6 @@
 #
 # Games Fair's CI: build every target the app declares, and run its walkthrough in every
 # language it ships (https://daybrite.dev/docs/ci). The shared Day workflow does the work.
-#
-# It runs on a push and on a pull request. The App Fair queue rebuilds the app from a tag
-# when it publishes, so there is nothing for a timer to catch.
 name: ci
 
 on:
@@ -15,14 +12,14 @@ on:
   # Marking a staged release Latest (see `release-mode` below) rebuilds the site against it.
   release:
     types: [released]
-  # Nightly, against the newest day release: what someone who builds this gets.
+  # Test compatibility with newly published Day crates nightly.
   schedule:
     - cron: "30 1 * * *" # 01:30 Eastern; staggered across daybrite.
       timezone: America/New_York
   workflow_dispatch:
     inputs:
       day-main:
-        description: Build against day's main branch instead of the newest release
+        description: Test compatibility with the Day main branch
         type: boolean
         default: false
 # The repository's own jobs run this checkout's code with a read-only token. The write grants
@@ -53,12 +50,6 @@ jobs:
       # The targets this app was scaffolded with. Add one with `day project add-target`, and
       # add it here too.
       targets: "windows-winui, macos-appkit, linux-gtk, linux-qt, ios-uikit, android-material, harmony-arkui, web-dom"
-      # Build against the tip of the day branch the app tracks, not the revision the committed
-      # lock pins: a sample app exists to prove the current framework still builds it, and a
-      # lock left at an older revision would silently stop testing day at all. The revision is
-      # resolved once per run, so every leg compiles the same one. Refresh the lock locally
-      # (`cargo update -p day`) when a new framework API lands, so a local build matches.
-      day-deps: ${{ startsWith(github.ref, 'refs/tags/') && 'release' || inputs.day-main && 'main' || 'auto' }}
       # The walkthroughs beside the app: the navigation sweep, every game's screenshots, and the
       # two games whose input needs its own script.
       scripts: dayscript/smoke.yaml dayscript/games.yaml dayscript/flipside.yaml dayscript/pipes.yaml
