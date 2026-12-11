@@ -103,8 +103,8 @@ the mobile catalog. Flipside also supports pass-and-play on a shared device.
   snakes; the last survivor wins. Solo play adds a computer opponent.
 - **Paint Fight.** Hold your joystick to roll, repaint rival territory, and collect speed boosts and paint bursts. Own the most area after 45 seconds.
   Independent touch controls, live percentages, a time bar, and solo computer play.
-- **Pool.** Pocket the seven solids or stripes in your group before the black eight. Pull back from the cue ball,
-  preview the contact point and power, then release. Ball collisions, cushions, pockets, scratches,
+- **Pool.** Pocket the seven solids or stripes in your group before the black eight. Pull back from anywhere on the cloth,
+  follow the fading path to the predicted stopping point, then release. Ball collisions, cushions, pockets, scratches,
   retained turns, early-eight losses, computer shots, and rematches are implemented.
 
 - **Basketball Hoops.** Swipe shots with spinning basketballs, rim and backboard rebounds, net

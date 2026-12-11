@@ -16,7 +16,7 @@ mod model;
 mod presentation;
 mod rolling;
 mod sound;
-use model::{BALL_R, Game, HEIGHT, Vec2, WIDTH};
+use model::{BALL_R, Game, GuidePoint, HEIGHT, PlacementArea, Vec2, WIDTH};
 pub use sound::CLIPS as SOUNDS;
 pub const SURFACE: Color = Color::hex(0x292139);
 use gamekit::art::{self as party_art, COLORS};
@@ -27,6 +27,17 @@ enum Overlay {
     Help,
     Settings,
     Result,
+}
+#[derive(Clone, Copy)]
+enum Gesture {
+    Aim { start: Vec2 },
+    Place,
+}
+#[derive(Clone, Copy)]
+struct Contact {
+    id: u64,
+    pos: Vec2,
+    gesture: Gesture,
 }
 struct Ui {
     game: RefCell<Game>,
@@ -41,7 +52,7 @@ struct Ui {
     controls: Cell<[Option<Vec2>; 4]>,
     contacts: RefCell<HashMap<u64, usize>>,
     keys: Cell<[[bool; 4]; 4]>,
-    aim: Cell<Option<(u64, Vec2, Vec2)>>,
+    contact: Cell<Option<Contact>>,
     finish_age: Cell<f64>,
     sound_wait: Cell<[f64; 2]>,
     drops: RefCell<Vec<presentation::Drop>>,
@@ -51,7 +62,7 @@ impl Ui {
         self.controls.set([None; 4]);
         self.contacts.borrow_mut().clear();
         self.keys.set([[false; 4]; 4]);
-        self.aim.set(None);
+        self.contact.set(None);
     }
     fn show(&self, overlay: Overlay) {
         self.reset_input();
@@ -114,6 +125,18 @@ impl Ui {
                 detail: crate::res::str::arena_rolling().format(),
             })
             .format()
+        } else if let Some(area) = g.placement_area()
+            && !g.computer_turn()
+        {
+            if !g.balls[0].pocketed {
+                res::str::arena_pool_reposition().format()
+            } else if area == PlacementArea::BehindHeadString {
+                res::str::arena_pool_place_break().format()
+            } else {
+                res::str::arena_pool_place().format()
+            }
+        } else if !g.computer_turn() && near_rail(g.balls[0].pos) {
+            res::str::arena_pool_rail_hint().format()
         } else {
             gamekit::res::str::party_turn(self.player(g.turn).format()).format()
         }
@@ -133,46 +156,55 @@ impl Ui {
         if scale <= 0.0 {
             return;
         }
-        if self.game.borrow().moving || self.game.borrow().computer_turn() {
-            self.aim.set(None);
+        let mut game = self.game.borrow_mut();
+        if game.moving || game.finished || game.countdown > 0.0 || game.computer_turn() {
+            self.contact.set(None);
             return;
         }
         for t in touches {
-            let p = Vec2::new((t.location.x - ox) / scale, (t.location.y - oy) / scale);
-            match t.phase {
-                TouchPhase::Began
-                    if self.aim.get().is_none()
-                        && p.distance(self.game.borrow().balls[0].pos) < 65.0 =>
+            let pos = Vec2::new((t.location.x - ox) / scale, (t.location.y - oy) / scale);
+            match (t.phase, self.contact.get()) {
+                (TouchPhase::Began, None) => {
+                    let gesture = if !game.balls[0].pocketed {
+                        Gesture::Aim { start: pos }
+                    } else if game.placement_area().is_some() {
+                        Gesture::Place
+                    } else {
+                        continue;
+                    };
+                    self.contact.set(Some(Contact {
+                        id: t.id,
+                        pos,
+                        gesture,
+                    }));
+                }
+                (TouchPhase::Moved | TouchPhase::Stationary, Some(contact))
+                    if contact.id == t.id =>
                 {
-                    self.aim.set(Some((t.id, p, p)))
+                    self.contact.set(Some(Contact { pos, ..contact }));
                 }
-                TouchPhase::Moved | TouchPhase::Stationary => {
-                    if let Some((id, start, _)) = self.aim.get()
-                        && id == t.id
-                    {
-                        self.aim.set(Some((id, start, p)));
-                    }
-                }
-                TouchPhase::Ended => {
-                    if let Some((id, start, _)) = self.aim.get()
-                        && id == t.id
-                    {
-                        self.aim.set(None);
-                        if self
-                            .game
-                            .borrow_mut()
-                            .shoot(Vec2::new(start.x - p.x, start.y - p.y))
-                        {
-                            self.cue(self.game.borrow().cue_impact);
+                (TouchPhase::Ended, Some(contact)) if contact.id == t.id => {
+                    self.contact.set(None);
+                    match contact.gesture {
+                        Gesture::Place => {
+                            game.place_cue(pos);
+                        }
+                        Gesture::Aim { start } => {
+                            if game.shoot(start - pos) {
+                                self.cue(game.cue_impact);
+                            } else if game.placement_area().is_some() {
+                                game.place_cue(pos);
+                            }
                         }
                     }
                 }
-                TouchPhase::Cancelled if self.aim.get().is_some_and(|(id, _, _)| id == t.id) => {
-                    self.aim.set(None);
+                (TouchPhase::Cancelled, Some(contact)) if contact.id == t.id => {
+                    self.contact.set(None)
                 }
                 _ => {}
             }
         }
+        drop(game);
         self.repaint.notify();
     }
     fn key(&self, key: Key, down: bool) {
@@ -225,7 +257,7 @@ pub fn pool_page(players: usize) -> AnyPiece {
         controls: Cell::new([None; 4]),
         contacts: RefCell::new(HashMap::new()),
         keys: Cell::new([[false; 4]; 4]),
-        aim: Cell::new(None),
+        contact: Cell::new(None),
         finish_age: Cell::new(0.0),
         sound_wait: Cell::new([0.0; 2]),
         drops: RefCell::new(Vec::new()),
@@ -390,6 +422,40 @@ pub fn pool_page(players: usize) -> AnyPiece {
     .background(SURFACE)
     .any()
 }
+fn near_rail(cue: Vec2) -> bool {
+    cue.x.min(WIDTH - cue.x).min(cue.y).min(HEIGHT - cue.y) < 4.0 * BALL_R
+}
+
+fn score_ball(player: usize, score: u32) -> AnyPiece {
+    let (number, description) = if score >= 7 {
+        (8, res::str::arena_pool_eight())
+    } else if player == 0 {
+        (3, res::str::arena_pool_solids())
+    } else {
+        (10, res::str::arena_pool_stripes())
+    };
+    let mut orientation = rolling::Rotation::default();
+    if number != 8 {
+        // Show the group's pattern side-on; any remaining ball of this type is a legal target.
+        orientation.roll(BALL_R * std::f64::consts::FRAC_PI_2, 0.0);
+    }
+    canvas(move |d, size| {
+        let center = Vec2::new(size.width / 2.0, size.height / 2.0);
+        presentation::ball(
+            d,
+            center,
+            size.width.min(size.height) / 2.0 - 1.0,
+            number,
+            orientation,
+            0.0,
+            false,
+        );
+    })
+    .frame(27.0, 27.0)
+    .a11y(move |a| a.label(description))
+    .any()
+}
+
 fn scores(ui: Rc<Ui>) -> AnyPiece {
     let u = ui.clone();
     switch(
@@ -412,29 +478,24 @@ fn scores(ui: Rc<Ui>) -> AnyPiece {
                     } else {
                         PlayerState::Waiting
                     };
-                    let value = gamekit::res::str::party_count(score[i] as f64);
-                    column((
-                        party_ui::score_card(
-                            ui.player(i),
-                            value,
-                            gamekit::res::str::party_count(88.0),
-                            i,
-                            state,
-                            Some(score[i] as f64 / 7.0),
-                        ),
-                        label(if i == 0 {
-                            crate::res::str::arena_pool_solids()
-                        } else {
-                            crate::res::str::arena_pool_stripes()
-                        })
-                        .font(Font::Caption)
-                        .bold()
-                        .color(Color::WHITE)
-                        .align(TextAlign::Center),
-                    ))
-                    .spacing(3.0)
-                    .grow(Dimension::Width)
-                    .any()
+                    party_ui::player_card(
+                        ui.player(i),
+                        i,
+                        state,
+                        Some(score[i] as f64 / 7.0),
+                        |ink| {
+                            let ball = score_ball(i, score[i]);
+                            let value = party_ui::score_readout(
+                                gamekit::res::str::party_count(score[i] as f64),
+                                gamekit::res::str::party_count(8.0),
+                                ink,
+                            )
+                            .width(20.0)
+                            .any();
+                            let pair = if i == 0 { [ball, value] } else { [value, ball] };
+                            row(pair).spacing(5.0).any()
+                        },
+                    )
                 })
                 .collect::<Vec<_>>())
             .spacing(6.0)
@@ -458,7 +519,7 @@ fn board(ui: Rc<Ui>) -> AnyPiece {
             size,
             &d.game.borrow(),
             &d.drops.borrow(),
-            d.aim.get().map(|(_, s, p)| Vec2::new(s.x - p.x, s.y - p.y)),
+            d.contact.get(),
         );
         let g = d.game.borrow();
         if g.finished {
@@ -485,7 +546,13 @@ fn layout(size: Size) -> (f64, f64, f64) {
         s,
     )
 }
-fn draw_game(d: &mut Draw, size: Size, g: &Game, drops: &[presentation::Drop], aim: Option<Vec2>) {
+fn draw_game(
+    d: &mut Draw,
+    size: Size,
+    g: &Game,
+    drops: &[presentation::Drop],
+    contact: Option<Contact>,
+) {
     let (ox, oy, s) = layout(size);
     if s <= 0.0 {
         return;
@@ -502,7 +569,7 @@ fn draw_game(d: &mut Draw, size: Size, g: &Game, drops: &[presentation::Drop], a
         Color::hex(0x704D32),
         16.0 * s,
     );
-    for y in [HEIGHT * 0.25, HEIGHT * 0.75] {
+    for y in [HEIGHT - model::HEAD_STRING, model::HEAD_STRING] {
         for x in [8.0, WIDTH - 8.0] {
             d.fill(
                 Shape::Ellipse(rect(x - 2.0, y - 2.0, 4.0, 4.0)),
@@ -537,10 +604,28 @@ fn draw_game(d: &mut Draw, size: Size, g: &Game, drops: &[presentation::Drop], a
             });
         },
     );
-    if let Some(v) = aim {
+    if g.placement_area() == Some(PlacementArea::BehindHeadString) && !g.computer_turn() {
+        let y = model::HEAD_STRING;
+        d.fill(
+            Shape::Rect(rect(16.0, y, WIDTH - 32.0, HEIGHT - 16.0 - y)),
+            Color::rgba(1.0, 1.0, 1.0, 0.09),
+        );
+        d.stroke(
+            Shape::Line(point(Vec2::new(16.0, y)), point(Vec2::new(WIDTH - 16.0, y))),
+            Color::rgba(1.0, 1.0, 1.0, 0.75),
+            1.5 * s,
+        );
+    }
+    if let Some(Contact {
+        gesture: Gesture::Aim { start },
+        pos,
+        ..
+    }) = contact
+    {
+        let v = start - pos;
         let cue = g.balls[0].pos;
         let len = v.x.hypot(v.y).max(1.0);
-        let end = g.shot_guide(v);
+        let strength = model::shot_speed(len) / model::MAX_SHOT_SPEED;
         let dx = v.x / len;
         let dy = v.y / len;
         let pull = len.min(110.0) * 0.35 + 14.0;
@@ -556,24 +641,22 @@ fn draw_game(d: &mut Draw, size: Size, g: &Game, drops: &[presentation::Drop], a
             Color::hex(0xDFC492),
             4.5 * s,
         );
-        d.stroke(
-            Shape::Ellipse(rect(
-                end.x - BALL_R,
-                end.y - BALL_R,
-                BALL_R * 2.0,
-                BALL_R * 2.0,
-            )),
-            Color::rgba(1.0, 1.0, 1.0, 0.55),
-            1.5 * s,
-        );
-        d.stroke(
-            Shape::Line(point(cue), point(end)),
-            Color::rgba(1.0, 1.0, 1.0, 0.65),
-            2.0 * s,
-        );
-        let pull = (len / 150.0).min(1.0);
+        let path = g.shot_guide(v);
+        if let Some(end) = path.last() {
+            draw_guide(d, &path, point, s);
+            d.stroke(
+                Shape::Ellipse(rect(
+                    end.pos.x - BALL_R,
+                    end.pos.y - BALL_R,
+                    BALL_R * 2.0,
+                    BALL_R * 2.0,
+                )),
+                Color::rgba(1.0, 1.0, 1.0, 0.8),
+                1.5 * s,
+            );
+        }
         d.fill(
-            Shape::RoundedRect(rect(120.0, HEIGHT - 10.0, 120.0 * pull, 5.0), 2.0 * s),
+            Shape::RoundedRect(rect(120.0, HEIGHT - 10.0, 120.0 * strength, 5.0), 2.0 * s),
             chrome::GOLD,
         );
     }
@@ -606,6 +689,33 @@ fn draw_game(d: &mut Draw, size: Size, g: &Game, drops: &[presentation::Drop], a
             });
         },
     );
+    if let Some(Contact {
+        gesture: Gesture::Place,
+        pos,
+        ..
+    }) = contact
+    {
+        let ring = Shape::Ellipse(rect(
+            pos.x - BALL_R,
+            pos.y - BALL_R,
+            BALL_R * 2.0,
+            BALL_R * 2.0,
+        ));
+        if g.can_place_cue(pos) {
+            d.fill(ring.clone(), Color::rgba(1.0, 1.0, 1.0, 0.5));
+            d.stroke(ring, Color::WHITE, 1.5 * s);
+        } else {
+            d.stroke(ring, chrome::RED, 2.0 * s);
+            d.stroke(
+                Shape::Line(
+                    point(Vec2::new(pos.x - 10.0, pos.y + 10.0)),
+                    point(Vec2::new(pos.x + 10.0, pos.y - 10.0)),
+                ),
+                chrome::RED,
+                2.0 * s,
+            );
+        }
+    }
     if g.countdown > 0.0 {
         let pulse = 1.0 + (g.countdown.fract()) * 0.15;
         d.text(
@@ -617,6 +727,26 @@ fn draw_game(d: &mut Draw, size: Size, g: &Game, drops: &[presentation::Drop], a
                 anchor: TextAnchor::CENTERED,
                 font: chrome::canvas_font(FontWeight::Bold),
             },
+        );
+    }
+}
+fn draw_guide(d: &mut Draw, path: &[GuidePoint], point: impl Fn(Vec2) -> Point, scale: f64) {
+    // Batch adjacent steps with the same visible opacity, preserving every change of direction.
+    let launch_speed = path[0].speed;
+    let shade = |p: &GuidePoint| ((p.speed / launch_speed).min(1.0) * 48.0).round() as u8;
+    let mut start = point(path[0].pos);
+    for run in path[1..].chunk_by(|a, b| shade(a) == shade(b)) {
+        let mut line = day_spec::Path::default();
+        line.segs.push(day_spec::PathSeg::Move(start));
+        for sample in run {
+            start = point(sample.pos);
+            line.segs.push(day_spec::PathSeg::Line(start));
+        }
+        let opacity = 0.06 + 0.9 * f64::from(shade(&run[0])) / 48.0;
+        d.stroke(
+            Shape::Path(line),
+            Color::rgba(1.0, 1.0, 1.0, opacity),
+            2.0 * scale,
         );
     }
 }
@@ -798,7 +928,7 @@ mod input_tests {
             controls: Cell::new([None; 4]),
             contacts: RefCell::new(HashMap::new()),
             keys: Cell::new([[false; 4]; 4]),
-            aim: Cell::new(None),
+            contact: Cell::new(None),
             finish_age: Cell::new(0.0),
             sound_wait: Cell::new([0.0; 2]),
             drops: RefCell::new(Vec::new()),
@@ -816,7 +946,7 @@ mod input_tests {
                 contact(1, TouchPhase::Began, 180.0, 410.0),
                 contact(2, TouchPhase::Began, 180.0, 410.0),
             ]);
-            assert_eq!(u.aim.get().expect("first contact owns aim").0, 1);
+            assert_eq!(u.contact.get().expect("first contact owns aim").id, 1);
             u.touches(&[contact(1, TouchPhase::Moved, 180.0, 490.0)]);
             u.touches(&[contact(1, TouchPhase::Cancelled, 180.0, 490.0)]);
             assert!(!u.game.borrow().moving);
@@ -824,15 +954,50 @@ mod input_tests {
             u.touches(&[contact(3, TouchPhase::Ended, 180.0, 490.0)]);
             assert!(u.game.borrow().moving);
             assert!(u.game.borrow().balls[0].velocity.y < 0.0);
-            assert!(u.aim.get().is_none());
+            assert!(u.contact.get().is_none());
         });
         scope.dispose();
     }
     #[test]
-    fn scratch_drop_blocks_touch_until_respotted_ball_is_visible() {
+    fn a_pull_from_mid_table_can_shoot_at_full_power_from_every_rail() {
+        let scope = Scope::detached();
+        scope.enter(|| {
+            let center = Vec2::new(WIDTH / 2.0, HEIGHT / 2.0);
+            for (cue, pull) in [
+                (Vec2::new(26.0, 360.0), Vec2::new(-165.0, 0.0)),
+                (Vec2::new(WIDTH - 26.0, 360.0), Vec2::new(165.0, 0.0)),
+                (Vec2::new(100.0, 26.0), Vec2::new(0.0, -165.0)),
+                (Vec2::new(100.0, HEIGHT - 26.0), Vec2::new(0.0, 165.0)),
+            ] {
+                let u = ui(2);
+                u.game.borrow_mut().balls[0].pos = cue;
+                assert!(near_rail(cue));
+                let end = center + pull;
+                u.touches(&[contact(1, TouchPhase::Began, center.x, center.y)]);
+                u.touches(&[contact(1, TouchPhase::Moved, end.x, end.y)]);
+                let aiming = u.contact.get().expect("mid-table drag starts a shot");
+                let Gesture::Aim { start } = aiming.gesture else {
+                    panic!("expected aim");
+                };
+                let guide = u.game.borrow().shot_guide(start - aiming.pos);
+                assert_eq!(guide[0].pos.distance(cue), 0.0);
+                assert_eq!(guide[0].speed, model::MAX_SHOT_SPEED);
+                u.touches(&[contact(1, TouchPhase::Ended, end.x, end.y)]);
+                let g = u.game.borrow();
+                assert!(g.moving);
+                assert_eq!(g.cue_impact, guide[0].speed);
+                assert!(g.balls[0].velocity.dot(pull) < 0.0);
+            }
+        });
+        scope.dispose();
+    }
+    #[test]
+    fn scratch_drop_blocks_placement_until_the_drop_finishes() {
         let scope = Scope::detached();
         scope.enter(|| {
             let u = ui(2);
+            u.game.borrow_mut().scratch = true;
+            u.game.borrow_mut().balls[0].pocketed = true;
             u.drops
                 .borrow_mut()
                 .push(presentation::Drop::new(model::PocketEvent {
@@ -843,10 +1008,23 @@ mod input_tests {
                     velocity: Vec2::default(),
                 }));
             u.touches(&[contact(1, TouchPhase::Began, 180.0, 410.0)]);
-            assert!(u.aim.get().is_none());
+            assert!(u.contact.get().is_none());
             u.drops.borrow_mut().clear();
             u.touches(&[contact(2, TouchPhase::Began, 180.0, 410.0)]);
-            assert!(u.aim.get().is_some());
+            u.touches(&[contact(2, TouchPhase::Cancelled, 100.0, 410.0)]);
+            assert!(u.game.borrow().balls[0].pocketed);
+            u.touches(&[contact(3, TouchPhase::Began, 170.0, 340.0)]);
+            u.touches(&[contact(4, TouchPhase::Ended, 120.0, 360.0)]);
+            assert!(u.game.borrow().balls[0].pocketed);
+            u.touches(&[contact(3, TouchPhase::Ended, 170.0, 340.0)]);
+            assert_eq!(u.game.borrow().balls[0].pos.x, 170.0);
+            assert!(!u.game.borrow().moving);
+            u.touches(&[contact(5, TouchPhase::Began, 80.0, 360.0)]);
+            u.touches(&[contact(5, TouchPhase::Ended, 80.0, 360.0)]);
+            assert_eq!(u.game.borrow().balls[0].pos.x, 80.0);
+            u.touches(&[contact(6, TouchPhase::Began, 200.0, 300.0)]);
+            u.touches(&[contact(6, TouchPhase::Ended, 200.0, 340.0)]);
+            assert!(u.game.borrow().moving);
         });
         scope.dispose();
     }

@@ -3532,13 +3532,56 @@ fn instructions_card(ui: Rc<Ui>) -> AnyPiece {
             Help::Para(crate::res::str::sol_help_play_2()),
             Help::Para(crate::res::str::sol_help_play_3()),
             Help::Para(crate::res::str::sol_help_play_4()),
-            Help::Heading(crate::res::str::sol_help_score()),
-            Help::Para(crate::res::str::sol_help_score_1()),
-            Help::Para(crate::res::str::sol_help_score_2()),
-            Help::Heading(crate::res::str::sol_help_winnable()),
-            Help::Para(crate::res::str::sol_help_winnable_1()),
-            Help::Heading(crate::res::str::sol_help_keys()),
-            Help::Para(crate::res::str::sol_help_keys_1()),
+            Help::Supplement(
+                disclosure_group(crate::res::str::sol_help_reference(), || {
+                    let sections = [
+                        (
+                            crate::res::str::sol_help_score(),
+                            vec![
+                                crate::res::str::sol_help_score_1(),
+                                crate::res::str::sol_help_score_2(),
+                            ],
+                        ),
+                        (
+                            crate::res::str::sol_help_winnable(),
+                            vec![crate::res::str::sol_help_winnable_1()],
+                        ),
+                        (
+                            crate::res::str::sol_help_keys(),
+                            vec![crate::res::str::sol_help_keys_1()],
+                        ),
+                    ];
+                    column(
+                        sections
+                            .into_iter()
+                            .map(|(title, paragraphs)| {
+                                column((
+                                    label(title).font(Font::Headline),
+                                    column(
+                                        paragraphs
+                                            .into_iter()
+                                            .map(|p| label(p).markdown())
+                                            .collect::<Vec<_>>(),
+                                    )
+                                    .spacing(Space::XS)
+                                    .align(HAlign::Leading),
+                                ))
+                                .spacing(Space::XS)
+                                .align(HAlign::Leading)
+                            })
+                            .collect::<Vec<_>>(),
+                    )
+                    .spacing(Space::M)
+                    .align(HAlign::Leading)
+                    .id(id!(sol_reference_rules))
+                })
+                .id(id!(sol_reference))
+                .grow(Dimension::Width)
+                .padding(Space::S)
+                .background(SystemColor::Surface)
+                .corner_radius(8.0)
+                .any(),
+            ),
         ],
         id!(sol_help_done),
         move || ui.show(if live { Overlay::Pause } else { Overlay::None }),

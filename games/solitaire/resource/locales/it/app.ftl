@@ -42,3 +42,4 @@ sol_help_winnable = Distribuzioni vincibili
 sol_help_winnable_1 = • Con **Solo distribuzioni vincibili**, ogni distribuzione viene risolta in anticipo. **Suggerimento** indica una mossa vincente o avvisa se non esiste più una soluzione.
 sol_help_keys = Tastiera
 sol_help_keys_1 = • **1–7** sceglie una colonna; un altro numero sposta lì le carte e lo stesso le invia al posto migliore. **8** sceglie lo scarto, **9** invia alla base e **0** gira il mazzo. Le frecce cambiano selezione e numero di carte.
+sol_help_reference = Guida di riferimento

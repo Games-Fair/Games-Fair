@@ -42,3 +42,4 @@ sol_help_winnable = Susunan yang bisa dimenangkan
 sol_help_winnable_1 = • Dengan **Hanya susunan yang bisa dimenangkan**, pemecah telah memenangkannya lebih dulu. **Petunjuk** menunjukkan langkah menuju kemenangan atau memberi tahu jika kemenangan mustahil.
 sol_help_keys = Papan ketik
 sol_help_keys_1 = • **1–7** memilih kolom; angka lain memindah ke sana, angka sama mengirim ke tempat terbaik. **8** memilih buangan, **9** mengirim ke tujuan, **0** membuka cadangan. Panah mengubah pilihan dan jumlah kartu.
+sol_help_reference = Referensi

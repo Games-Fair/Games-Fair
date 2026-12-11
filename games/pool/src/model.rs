@@ -4,7 +4,20 @@ use serde::{Deserialize, Serialize};
 pub const WIDTH: f64 = 360.0;
 pub const HEIGHT: f64 = 560.0;
 pub const BALL_R: f64 = 15.0;
+const CUSHION: f64 = 26.0;
+const POCKET_RADIUS: f64 = 25.0;
+const STEP: f64 = 1.0 / 120.0;
+pub const HEAD_STRING: f64 = HEIGHT - (CUSHION + (HEIGHT - 2.0 * CUSHION) * 0.25);
+pub const MAX_SHOT_SPEED: f64 = 700.0;
 pub use gamekit::multiplayer::Vec2;
+
+pub fn shot_speed(pullback: f64) -> f64 {
+    if pullback < 4.0 {
+        return 0.0;
+    }
+    (pullback * 4.5).clamp(70.0, MAX_SHOT_SPEED)
+}
+
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Ball {
     pub pos: Vec2,
@@ -12,7 +25,18 @@ pub struct Ball {
     pub pocketed: bool,
     pub orientation: Rotation,
 }
-/// Transient presentation event, captured before a pocketed cue ball can be respotted.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum PlacementArea {
+    Anywhere,
+    BehindHeadString,
+}
+
+pub struct GuidePoint {
+    pub pos: Vec2,
+    pub speed: f64,
+}
+
+/// Transient presentation event at the point where the ball entered the pocket.
 #[derive(Clone, Debug)]
 pub struct PocketEvent {
     pub ball: usize,
@@ -37,6 +61,8 @@ pub struct Game {
     pub recorded: bool,
     pub moving: bool,
     pub scratch: bool,
+    #[serde(default)]
+    break_shot: bool,
     pub shot_score: u32,
     pub ai_wait: f64,
     pub winner: Option<usize>,
@@ -74,7 +100,7 @@ impl Game {
             for col in 0..=row {
                 balls[rack[slot]].pos = Vec2::new(
                     WIDTH / 2.0 + (col as f64 - row as f64 / 2.0) * spacing,
-                    26.0 + (HEIGHT - 52.0) * 0.25 - row as f64 * spacing * 3.0_f64.sqrt() / 2.0,
+                    (HEIGHT - HEAD_STRING) - row as f64 * spacing * 3.0_f64.sqrt() / 2.0,
                 );
                 slot += 1;
             }
@@ -92,6 +118,7 @@ impl Game {
             recorded: false,
             moving: false,
             scratch: false,
+            break_shot: false,
             shot_score: 0,
             ai_wait: 0.0,
             winner: None,
@@ -115,6 +142,7 @@ impl Game {
             && self.accumulator.is_finite()
             && (0.0..=1.0).contains(&self.accumulator)
             && self.balls.len() == 16
+            && (!self.balls[0].pocketed || self.scratch)
             && self
                 .balls
                 .iter()
@@ -152,9 +180,9 @@ impl Game {
         }
         self.elapsed += active;
         self.accumulator += active.min(0.1);
-        while self.accumulator >= 1.0 / 120.0 && !self.finished {
-            self.accumulator -= 1.0 / 120.0;
-            self.pool_step(1.0 / 120.0)
+        while self.accumulator >= STEP && !self.finished {
+            self.accumulator -= STEP;
+            self.pool_step(STEP)
         }
         if self.computer_turn() {
             self.ai_wait += active;
@@ -165,45 +193,120 @@ impl Game {
         }
     }
     pub fn shoot(&mut self, direction: Vec2) -> bool {
-        if self.finished || self.moving || self.countdown > 0.0 || !direction.valid() {
+        if self.finished
+            || self.moving
+            || self.countdown > 0.0
+            || self.balls[0].pocketed
+            || !direction.valid()
+        {
             return false;
         }
         let length = direction.x.hypot(direction.y);
-        if length < 4.0 {
+        let speed = shot_speed(length);
+        if speed == 0.0 {
             return false;
         }
-        let speed = (length * 4.5).clamp(70.0, 700.0);
         self.balls[0].velocity =
             Vec2::new(direction.x / length * speed, direction.y / length * speed);
         self.cue_impact = speed;
+        // The game clock starts with the first shot of the rack.
+        self.break_shot = self.elapsed == 0.0;
         self.moving = true;
         self.scratch = false;
         self.shot_score = 0;
         self.black_early = false;
         true
     }
-    pub fn shot_guide(&self, direction: Vec2) -> Vec2 {
-        let cue = self.balls[0].pos;
-        let length = direction.x.hypot(direction.y).max(0.001);
-        let v = Vec2::new(direction.x / length, direction.y / length);
-        for distance in 1..700 {
-            let p = Vec2::new(cue.x + v.x * distance as f64, cue.y + v.y * distance as f64);
-            if p.x <= 26.0
-                || p.x >= WIDTH - 26.0
-                || p.y <= 26.0
-                || p.y >= HEIGHT - 26.0
-                || self
-                    .balls
-                    .iter()
-                    .skip(1)
-                    .any(|b| !b.pocketed && b.pos.distance(p) <= BALL_R * 2.0)
-            {
-                return p;
+    pub fn shot_guide(&self, direction: Vec2) -> Vec<GuidePoint> {
+        let mut preview = self.clone();
+        if !preview.shoot(direction) {
+            return Vec::new();
+        }
+        let mut path = vec![GuidePoint {
+            pos: preview.balls[0].pos,
+            speed: preview.cue_impact,
+        }];
+        while preview.moving {
+            preview.pool_step(STEP);
+            let cue = &preview.balls[0];
+            // A stationary cue can still be struck by a returning object ball.
+            let prev = path.last().expect("path starts at the cue ball");
+            if cue.pos.x != prev.pos.x || cue.pos.y != prev.pos.y {
+                let speed = if cue.pocketed {
+                    preview
+                        .pocket_events
+                        .iter()
+                        .find(|e| e.ball == 0)
+                        .map_or(0.0, |e| e.velocity.x.hypot(e.velocity.y))
+                } else {
+                    cue.velocity.x.hypot(cue.velocity.y)
+                };
+                path.push(GuidePoint {
+                    pos: cue.pos,
+                    speed,
+                });
+            }
+            if cue.pocketed {
+                break;
             }
         }
-        cue
+        path
     }
+
+    pub fn placement_area(&self) -> Option<PlacementArea> {
+        if !self.scratch || self.moving || self.finished {
+            return None;
+        }
+        Some(if self.break_shot {
+            PlacementArea::BehindHeadString
+        } else {
+            PlacementArea::Anywhere
+        })
+    }
+
+    pub fn can_place_cue(&self, pos: Vec2) -> bool {
+        let Some(area) = self.placement_area() else {
+            return false;
+        };
+        (CUSHION..=WIDTH - CUSHION).contains(&pos.x)
+            && (CUSHION..=HEIGHT - CUSHION).contains(&pos.y)
+            && (area != PlacementArea::BehindHeadString || pos.y > HEAD_STRING)
+            && pockets().iter().all(|&p| p.distance(pos) >= POCKET_RADIUS)
+            && self.balls[1..]
+                .iter()
+                .all(|b| b.pocketed || b.pos.distance(pos) >= BALL_R * 2.0)
+    }
+
+    pub fn place_cue(&mut self, pos: Vec2) -> bool {
+        if !self.can_place_cue(pos) {
+            return false;
+        }
+        self.balls[0].pos = pos;
+        self.balls[0].pocketed = false;
+        true
+    }
+
     fn computer_shot(&mut self) {
+        if self.balls[0].pocketed {
+            // Favor open cloth near the middle of the legal area.
+            let center_y = if self.break_shot {
+                (HEAD_STRING + HEIGHT - CUSHION) / 2.0
+            } else {
+                HEIGHT / 2.0
+            };
+            let center = Vec2::new(WIDTH / 2.0, center_y);
+            let spot = (CUSHION as usize..=(HEIGHT - CUSHION) as usize)
+                .step_by(8)
+                .flat_map(|y| {
+                    (CUSHION as usize..=(WIDTH - CUSHION) as usize)
+                        .step_by(8)
+                        .map(move |x| Vec2::new(x as f64, y as f64))
+                })
+                .filter(|&p| self.can_place_cue(p))
+                .min_by(|a, b| a.distance(center).total_cmp(&b.distance(center)));
+            let Some(spot) = spot else { return };
+            self.place_cue(spot);
+        }
         let cue = self.balls[0].pos;
         let mut best = (f64::INFINITY, Vec2::new(0.0, -100.0));
         for (i, b) in self.balls.iter().enumerate().skip(1).filter(|(i, b)| {
@@ -240,7 +343,10 @@ impl Game {
             let previous = b.pos;
             b.pos.x += b.velocity.x * dt;
             b.pos.y += b.velocity.y * dt;
-            if let Some(pocket) = pockets().iter().position(|&p| b.pos.distance(p) < 25.0) {
+            if let Some(pocket) = pockets()
+                .iter()
+                .position(|&p| b.pos.distance(p) < POCKET_RADIUS)
+            {
                 b.orientation
                     .roll(b.pos.x - previous.x, b.pos.y - previous.y);
                 self.pocket_events.push(PocketEvent {
@@ -265,17 +371,17 @@ impl Game {
                 }
                 continue;
             }
-            if b.pos.x < 26.0 || b.pos.x > WIDTH - 26.0 {
+            if b.pos.x < CUSHION || b.pos.x > WIDTH - CUSHION {
                 self.impact = self.impact.max(b.velocity.x.abs());
                 self.cushion_impact = self.cushion_impact.max(b.velocity.x.abs());
                 b.velocity.x *= -0.88;
-                b.pos.x = b.pos.x.clamp(26.0, WIDTH - 26.0);
+                b.pos.x = b.pos.x.clamp(CUSHION, WIDTH - CUSHION);
             }
-            if b.pos.y < 26.0 || b.pos.y > HEIGHT - 26.0 {
+            if b.pos.y < CUSHION || b.pos.y > HEIGHT - CUSHION {
                 self.impact = self.impact.max(b.velocity.y.abs());
                 self.cushion_impact = self.cushion_impact.max(b.velocity.y.abs());
                 b.velocity.y *= -0.88;
-                b.pos.y = b.pos.y.clamp(26.0, HEIGHT - 26.0);
+                b.pos.y = b.pos.y.clamp(CUSHION, HEIGHT - CUSHION);
             }
             b.orientation
                 .roll(b.pos.x - previous.x, b.pos.y - previous.y);
@@ -338,31 +444,11 @@ impl Game {
                     self.turn
                 });
             }
-            if self.scratch {
-                self.balls[0].pocketed = false;
-                self.balls[0].pos = self.respot();
-            }
             if self.shot_score == 0 || self.scratch {
                 self.turn = 1 - self.turn;
             }
             self.ai_wait = 0.0;
         }
-    }
-    fn respot(&self) -> Vec2 {
-        for y in (60..510).rev().step_by(25) {
-            for x in (45..320).step_by(25) {
-                let p = Vec2::new(x as f64, y as f64);
-                if self
-                    .balls
-                    .iter()
-                    .skip(1)
-                    .all(|b| b.pocketed || p.distance(b.pos) > BALL_R * 2.0 + 2.0)
-                {
-                    return p;
-                }
-            }
-        }
-        Vec2::new(180.0, 410.0)
     }
     /// A completed round contributes once, including when restored before the result animation.
     pub fn record_result(&mut self) {
@@ -443,7 +529,7 @@ mod tests {
         assert!(g.valid());
     }
     #[test]
-    fn pool_pot_scores_retains_turn_and_scratch_respots() {
+    fn pool_pot_retains_turn_and_scratch_awards_ball_in_hand() {
         let mut g = Game::new(2);
         g.balls[1].pos = pockets()[0];
         g.moving = true;
@@ -456,13 +542,102 @@ mod tests {
         g.tick(0.02, [None; 4]);
         assert_eq!(g.scores[0], 1);
         assert_eq!(g.turn, 1);
-        assert!(!g.balls[0].pocketed);
-        assert!(
-            g.balls
-                .iter()
-                .skip(1)
-                .all(|b| b.pocketed || b.pos.distance(g.balls[0].pos) > 20.0)
-        );
+        assert!(g.balls[0].pocketed);
+        assert_eq!(g.placement_area(), Some(PlacementArea::Anywhere));
+        assert!(!g.shoot(Vec2::new(0.0, 50.0)));
+        assert!(g.place_cue(Vec2::new(160.0, 340.0)));
+        assert!(g.shoot(Vec2::new(0.0, 50.0)));
+        assert_eq!(g.placement_area(), None);
+    }
+    #[test]
+    fn preview_matches_released_shots_through_stops_banks_contacts_and_scratches() {
+        for (direction, scratch) in [
+            (Vec2::new(0.0, -8.0), false),    // soft shot on open cloth
+            (Vec2::new(60.0, 0.0), false),    // rebounds across its outgoing path
+            (Vec2::new(0.0, -175.0), false),  // hits the rack
+            (Vec2::new(-162.0, 132.0), true), // near left pocket
+        ] {
+            let mut game = Game::new(2);
+            let start = game.balls[0].pos;
+            let path = game.shot_guide(direction);
+            assert_eq!(game.balls[0].pos.distance(start), 0.0);
+            assert!(!game.moving);
+            assert_eq!(path[0].pos.distance(start), 0.0);
+            assert!(game.shoot(direction));
+            assert_eq!(path[0].speed, game.cue_impact);
+            let mut banked = false;
+            let mut hit_ball = false;
+            while game.moving {
+                game.tick(STEP, [None; 4]);
+                banked |= game.cushion_impact > 0.0;
+                hit_ball |= game.ball_impact > 0.0;
+            }
+            let end = path.last().unwrap();
+            assert_eq!(end.pos.distance(game.balls[0].pos), 0.0);
+            assert_eq!(game.balls[0].pocketed, scratch);
+            if direction.x == 60.0 {
+                assert!(banked);
+            }
+            if direction.y == -175.0 {
+                assert!(hit_ball);
+            }
+            if direction.y == -8.0 {
+                assert!((37.0..39.0).contains(&start.distance(end.pos)));
+                assert!(path.windows(2).all(|w| w[1].speed < w[0].speed));
+                assert_eq!(end.speed, 0.0);
+            }
+        }
+        assert!(Game::new(2).shot_guide(Vec2::new(1.0, 1.0)).is_empty());
+    }
+
+    #[test]
+    fn scratch_placement_uses_the_break_area_and_survives_a_save() {
+        for first_shot in [true, false] {
+            let mut game = Game::new(2);
+            if !first_shot {
+                assert!(game.shoot(Vec2::new(8.0, 0.0)));
+                while game.moving {
+                    game.tick(STEP, [None; 4]);
+                }
+            }
+            game.balls[0].pos = Vec2::new(44.0, HEIGHT / 2.0);
+            assert!(game.shoot(Vec2::new(-60.0, 0.0)));
+            while game.moving {
+                game.tick(STEP, [None; 4]);
+            }
+            assert!(game.scratch && game.balls[0].pocketed);
+            let mut game: Game =
+                serde_json::from_str(&serde_json::to_string(&game).unwrap()).unwrap();
+            assert!(game.valid());
+            assert!(!game.place_cue(Vec2::new(180.0, HEIGHT)));
+            assert!(!game.place_cue(Vec2::new(CUSHION, HEIGHT - CUSHION)));
+            game.balls[2].pos = Vec2::new(180.0, 475.0);
+            assert!(!game.place_cue(Vec2::new(180.0, 475.0)));
+            assert_eq!(game.place_cue(Vec2::new(155.0, 315.0)), !first_shot);
+            assert_eq!(game.place_cue(Vec2::new(155.0, HEAD_STRING)), !first_shot);
+            let legal = Vec2::new(180.0 + BALL_R * 2.0, 475.0);
+            assert!(game.place_cue(legal)); // touching without overlapping
+            assert!(!game.balls[0].pocketed);
+            assert!(!game.place_cue(Vec2::new(f64::NAN, 0.0)));
+            assert_eq!(game.balls[0].pos.distance(legal), 0.0);
+            assert!(game.shoot(Vec2::new(-50.0, 0.0)));
+            assert_eq!(game.placement_area(), None);
+        }
+    }
+
+    #[test]
+    fn computer_places_the_cue_legally_before_shooting() {
+        let mut game = Game::new(1);
+        game.balls[0].pos = Vec2::new(44.0, HEIGHT / 2.0);
+        assert!(game.shoot(Vec2::new(-60.0, 0.0)));
+        while game.moving {
+            game.tick(STEP, [None; 4]);
+        }
+        let waiting = game.clone();
+        assert!(game.computer_turn());
+        game.computer_shot();
+        assert!(waiting.can_place_cue(game.balls[0].pos));
+        assert!(!game.balls[0].pocketed && game.moving);
     }
 }
 
@@ -490,7 +665,7 @@ mod impact_tests {
 mod feedback_tests {
     use super::*;
     #[test]
-    fn simultaneous_pots_emit_once_and_scratch_keeps_its_entry_before_respot() {
+    fn simultaneous_pots_emit_once_and_scratch_keeps_its_entry_while_in_hand() {
         let mut g = Game::new(2);
         g.balls[0].pos = pockets()[2];
         g.balls[0].velocity = Vec2::new(-120.0, 0.0);
@@ -503,8 +678,8 @@ mod feedback_tests {
         assert_eq!(cue.pocket, 2);
         assert!(cue.entry.distance(pockets()[2]) < 2.0);
         assert_eq!(cue.velocity.x, -120.0);
-        assert!(!g.balls[0].pocketed);
-        assert!(g.balls[0].pos.distance(cue.entry) > 100.0);
+        assert!(g.balls[0].pocketed);
+        assert_eq!(g.balls[0].pos.distance(cue.entry), 0.0);
         assert_eq!(g.scores, [1, 1, 0, 0]);
         assert_eq!(g.turn, 1);
         let save = serde_json::to_string(&g).unwrap();

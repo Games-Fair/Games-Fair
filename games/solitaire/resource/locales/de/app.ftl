@@ -42,3 +42,4 @@ sol_help_winnable = Gewinnbare Verteilungen
 sol_help_winnable_1 = • **Nur gewinnbare Verteilungen** lässt jede Verteilung vorab lösen. **Tipp** zeigt einen Zug auf dem Weg zum Sieg oder meldet, dass kein Gewinn mehr möglich ist.
 sol_help_keys = Tastatur
 sol_help_keys_1 = • **1–7** wählt eine Spalte, eine andere Ziffer bewegt dorthin, dieselbe wählt den besten Platz. **8** wählt die Ablage, **9** sendet eine Karte zum Ziel, **0** deckt auf. Pfeile ändern Position und Kartenanzahl.
+sol_help_reference = Nachschlagewerk

@@ -712,6 +712,8 @@ pub enum Help {
     Heading(LocalizedText),
     /// A paragraph or bullet; inline markdown for the emphasis.
     Para(LocalizedText),
+    /// A group of supplementary instructions supplied by the game.
+    Supplement(AnyPiece),
 }
 
 /// The how-to-play sheet: a title and a Done button fixed in the card's chrome, with the
@@ -727,6 +729,7 @@ pub fn instructions_card(
     let mut pieces: Vec<AnyPiece> = Vec::with_capacity(blocks.len());
     for block in blocks {
         pieces.push(match block {
+            Help::Supplement(piece) => piece,
             Help::Heading(t) => label(t)
                 .font(Font::Headline)
                 .color(Color::WHITE)

@@ -42,3 +42,4 @@ sol_help_winnable = Repartos con solución
 sol_help_winnable_1 = • Con **Solo repartos con solución**, cada reparto se resuelve antes de jugar. **Pista** muestra un movimiento ganador o avisa si ya no existe solución.
 sol_help_keys = Teclado
 sol_help_keys_1 = • **1–7** elige una columna; otro número mueve allí la selección y el mismo la envía al mejor lugar. **8** elige el descarte, **9** envía a la base y **0** descubre cartas. Las flechas cambian la selección y cuántas cartas toma.
+sol_help_reference = Referencia

@@ -73,6 +73,12 @@ flow:
   - tap: { id: sol_instructions }
   - pause: { secs: 0.4 }
   - assert_visible: { id: sol_instructions_card }
+  - assert_missing: { id: sol_reference_rules }
+  - scroll_to: { id: sol_reference }
+  - tap: { id: sol_reference }
+  - assert_visible: { id: sol_reference_rules }
+  - tap: { id: sol_reference }
+  - assert_missing: { id: sol_reference_rules }
   - screenshot: solitaire-rules
   - tap: { id: sol_help_done }
   - pause: { secs: 0.3 }

@@ -31,8 +31,9 @@ limited and scale with impact speed. Other games cue placements, matches/mismatc
 control engagement, countdowns, eliminations and pickups. All honor each game's Vibrations toggle.
 
 Pool pockets have flush leather trim on the rail side, inset bevels and woven catch nets. Transient
-pocket events preserve the ball's entry position and velocity even when a scratch respots the
-cue immediately. The presentation rolls the ball into the throat, shrinks and shades it below
+pocket events preserve the ball's entry position and velocity. After a scratch the incoming
+player taps to place the cue ball on clear cloth and can reposition it until shooting. A scratch on
+the break limits placement to the area behind the head string. The presentation rolls the ball into the throat, shrinks and shades it below
 the opening, and settles the net with a timed landing haptic. No foreground rim covers a rolling ball; it crosses the edge at full size before sinking. Reduced Motion uses a short fade.
 These effects are not persisted or replayed when restoring a round.
 
@@ -41,7 +42,9 @@ with a plain white cue ball and black eight. The randomized tight rack keeps the
 middle of the third row and opposite groups at the rear corners; other positions are shuffled
 as specified in [WPA section 4.2](https://www.wpapool.com/wp-content/uploads/2026/01/2026.01.02-WPA-Rules.pdf).
 The app's simplified assigned groups remain Player 1 solids and Player 2/computer stripes,
-identified on the scoreboards and in all localized instructions.
+shown beside their scores by a solid or striped ball. Each switches to the black eight when
+that player clears their group. The pullback can start anywhere on the cloth, so even a cue ball
+on a cushion has room for a full-power shot.
 
 Ball orientations are persisted unit quaternions integrated from actual distance and direction
 of travel. Number discs and stripe caps are projected onto the visible sphere, including

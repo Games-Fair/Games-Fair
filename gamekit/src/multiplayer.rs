@@ -100,6 +100,21 @@ pub fn score_card(
     state: PlayerState,
     progress: Option<f64>,
 ) -> AnyPiece {
+    player_card(player, index, state, progress, |ink| {
+        score_readout(value, reservation, ink)
+            .grow(Dimension::Width)
+            .any()
+    })
+}
+
+/// The shared player card with a game-specific score row.
+pub fn player_card(
+    player: LocalizedText,
+    index: usize,
+    state: PlayerState,
+    progress: Option<f64>,
+    readout: impl FnOnce(Color) -> AnyPiece,
+) -> AnyPiece {
     let color = COLORS[index];
     let highlighted = matches!(state, PlayerState::Turn | PlayerState::Winner);
     let active = highlighted || state == PlayerState::Playing;
@@ -118,7 +133,7 @@ pub fn score_card(
     };
     column((
         chrome::fitted_title(player, 12.0, FontWeight::Semibold, ink).grow(Dimension::Width),
-        score_readout(value, reservation, if active { color } else { ink }).grow(Dimension::Width),
+        readout(if active { color } else { ink }),
         chrome::fitted_title(
             badge,
             11.0,
@@ -239,7 +254,7 @@ impl Vec2 {
 /// Numeric slots have fixed advances and a reserved width. The font size depends only on the
 /// reservation and available space, never the current score. Right alignment keeps decimal
 /// points and units anchored when crossing 9.9 / 10.0 or 99.9 / 100.0.
-fn score_readout(value: LocalizedText, reservation: LocalizedText, color: Color) -> AnyPiece {
+pub fn score_readout(value: LocalizedText, reservation: LocalizedText, color: Color) -> AnyPiece {
     let spoken = value.clone();
     canvas(move |d, size| {
         let text = value.format();

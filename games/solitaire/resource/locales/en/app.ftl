@@ -42,3 +42,4 @@ sol_help_winnable = Winnable deals
 sol_help_winnable_1 = • With **Winnable Deals Only** on in Settings, a solver has played every deal through to a win before it reaches you. **Hint** shows a move on a winning line, and says so when there is no way left to win.
 sol_help_keys = Keyboard
 sol_help_keys_1 = • Press **1** to **7** to pick a column, then another of them to move it there, or the same one again to send it to its best spot. **8** picks the waste, **9** sends a card home, and **0** turns the stock. The arrow keys move the pick and change how many cards it takes.
+sol_help_reference = Reference

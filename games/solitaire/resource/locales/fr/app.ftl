@@ -42,3 +42,4 @@ sol_help_winnable = Donnes gagnables
 sol_help_winnable_1 = • Avec **Donnes gagnables uniquement**, chaque donne est vérifiée par un solveur. **Indice** propose un coup menant à la victoire ou indique qu'elle est devenue impossible.
 sol_help_keys = Clavier
 sol_help_keys_1 = • **1 à 7** choisit une colonne, puis une autre touche la déplace ; répéter la même choisit sa meilleure destination. **8** choisit la défausse, **9** envoie vers une fondation, **0** retourne la pioche. Les flèches déplacent la sélection et règlent le nombre de cartes.
+sol_help_reference = Référence

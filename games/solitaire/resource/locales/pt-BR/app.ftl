@@ -42,3 +42,4 @@ sol_help_winnable = Distribuições solucionáveis
 sol_help_winnable_1 = • Com **Só distribuições solucionáveis**, cada distribuição é resolvida antes de chegar a você. **Dica** mostra uma jogada vencedora ou avisa que não há mais solução.
 sol_help_keys = Teclado
 sol_help_keys_1 = • **1–7** escolhe uma coluna; outro número move para lá e o mesmo envia ao melhor lugar. **8** escolhe o descarte, **9** envia à fundação e **0** vira o monte. As setas mudam a seleção e a quantidade de cartas.
+sol_help_reference = Referência
