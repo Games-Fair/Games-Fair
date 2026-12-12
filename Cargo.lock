@@ -74,7 +74,7 @@ dependencies = [
 
 [[package]]
 name = "basketball"
-version = "3.0.6"
+version = "3.1.0"
 dependencies = [
  "day-build",
  "day-core",
@@ -106,7 +106,7 @@ dependencies = [
 
 [[package]]
 name = "blockblast"
-version = "3.0.6"
+version = "3.1.0"
 dependencies = [
  "day-build",
  "day-core",
@@ -122,7 +122,7 @@ dependencies = [
 
 [[package]]
 name = "breakout"
-version = "3.0.6"
+version = "3.1.0"
 dependencies = [
  "day-build",
  "day-core",
@@ -138,7 +138,7 @@ dependencies = [
 
 [[package]]
 name = "buttonsoccer"
-version = "3.0.6"
+version = "3.1.0"
 dependencies = [
  "day-build",
  "day-core",
@@ -226,7 +226,7 @@ checksum = "4e7648175b45a9a48536d676f68d918270699102aa8dab5496df06904c914600"
 
 [[package]]
 name = "charades"
-version = "3.0.6"
+version = "3.1.0"
 dependencies = [
  "day-build",
  "day-core",
@@ -1023,7 +1023,7 @@ dependencies = [
 
 [[package]]
 name = "dotsboxes"
-version = "3.0.6"
+version = "3.1.0"
 dependencies = [
  "day-build",
  "day-core",
@@ -1083,7 +1083,7 @@ dependencies = [
 
 [[package]]
 name = "fair-chess"
-version = "3.0.6"
+version = "3.1.0"
 dependencies = [
  "chasolver",
  "chess",
@@ -1150,7 +1150,7 @@ dependencies = [
 
 [[package]]
 name = "flipside"
-version = "3.0.6"
+version = "3.1.0"
 dependencies = [
  "day-build",
  "day-core",
@@ -1217,7 +1217,7 @@ dependencies = [
 
 [[package]]
 name = "fruitduel"
-version = "3.0.6"
+version = "3.1.0"
 dependencies = [
  "day-build",
  "day-core",
@@ -1234,7 +1234,7 @@ dependencies = [
 
 [[package]]
 name = "fruitmerge"
-version = "3.0.6"
+version = "3.1.0"
 dependencies = [
  "day-build",
  "day-core",
@@ -1339,7 +1339,7 @@ dependencies = [
 
 [[package]]
 name = "game-resources"
-version = "3.0.6"
+version = "3.1.0"
 dependencies = [
  "day-app",
  "day-build",
@@ -1347,7 +1347,7 @@ dependencies = [
 
 [[package]]
 name = "gamekit"
-version = "3.0.6"
+version = "3.1.0"
 dependencies = [
  "day-build",
  "day-core",
@@ -1368,7 +1368,7 @@ dependencies = [
 
 [[package]]
 name = "games-fair"
-version = "3.0.6"
+version = "3.1.0"
 dependencies = [
  "basketball",
  "blockblast",
@@ -2037,7 +2037,7 @@ checksum = "65b27460c2c92b037f3f94c538ed9a3342f3fdf923606781629ccb35f82d042a"
 
 [[package]]
 name = "impostor"
-version = "3.0.6"
+version = "3.1.0"
 dependencies = [
  "day-build",
  "day-core",
@@ -2054,9 +2054,9 @@ dependencies = [
 
 [[package]]
 name = "indexmap"
-version = "2.14.2"
+version = "2.15.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "cc4e190f5d26ca7051642629da2c52fc03bde85a03197c99408dcd291734c855"
+checksum = "79f7d9f3c5adb32b20c91a75e49ba642d67cf8a0c3df7432e685f2bfefa14b78"
 dependencies = [
  "equivalent",
  "hashbrown",
@@ -2255,7 +2255,7 @@ checksum = "5d15f86d12da44cd8d4ec3c73984537eb7f4cadcb9776a575a0a8a05ca11005c"
 
 [[package]]
 name = "matchthree"
-version = "3.0.6"
+version = "3.1.0"
 dependencies = [
  "day-build",
  "day-localization-ui",
@@ -2284,7 +2284,7 @@ dependencies = [
 
 [[package]]
 name = "memory"
-version = "3.0.6"
+version = "3.1.0"
 dependencies = [
  "day-build",
  "day-core",
@@ -2301,7 +2301,7 @@ dependencies = [
 
 [[package]]
 name = "mines"
-version = "3.0.6"
+version = "3.1.0"
 dependencies = [
  "day-build",
  "day-core",
@@ -2317,7 +2317,7 @@ dependencies = [
 
 [[package]]
 name = "minigolf"
-version = "3.0.6"
+version = "3.1.0"
 dependencies = [
  "day-build",
  "day-core",
@@ -2354,7 +2354,7 @@ dependencies = [
 
 [[package]]
 name = "moles"
-version = "3.0.6"
+version = "3.1.0"
 dependencies = [
  "day-build",
  "day-core",
@@ -3021,7 +3021,7 @@ dependencies = [
 
 [[package]]
 name = "paintfight"
-version = "3.0.6"
+version = "3.1.0"
 dependencies = [
  "day-build",
  "day-core",
@@ -3104,7 +3104,7 @@ checksum = "f120c8d5021b34abd2f2ffd7ee96687cbcd6c54a3e68d86b6169f4a5cd480ffe"
 
 [[package]]
 name = "pipes"
-version = "3.0.6"
+version = "3.1.0"
 dependencies = [
  "day-build",
  "day-localization-ui",
@@ -3145,7 +3145,7 @@ dependencies = [
 
 [[package]]
 name = "pool"
-version = "3.0.6"
+version = "3.1.0"
 dependencies = [
  "day-build",
  "day-core",
@@ -3300,9 +3300,9 @@ dependencies = [
 
 [[package]]
 name = "roxmltree"
-version = "0.21.2"
+version = "0.21.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "9da7f59328b09405b181fee1018925fad50f157afb43c0c0f5c522c256dd5907"
+checksum = "4a9cd7b33b8883867a277a43930e18c9ba8a6e0c4950fddc95e4bab50609787a"
 dependencies = [
  "memchr",
 ]
@@ -3351,7 +3351,7 @@ dependencies = [
 
 [[package]]
 name = "samething"
-version = "3.0.6"
+version = "3.1.0"
 dependencies = [
  "day-build",
  "day-core",
@@ -3485,7 +3485,7 @@ checksum = "54b968a05db2b6e4775083dace666558c5ebb5fce602385006c48dfe8d68454e"
 
 [[package]]
 name = "sirtet"
-version = "3.0.6"
+version = "3.1.0"
 dependencies = [
  "day-build",
  "day-core",
@@ -3520,7 +3520,7 @@ checksum = "3244542535d5de959d90ec55d1b5ff0fd2bb7b1310223907d5f11932847f7b59"
 
 [[package]]
 name = "snakes"
-version = "3.0.6"
+version = "3.1.0"
 dependencies = [
  "day-build",
  "day-core",
@@ -3537,7 +3537,7 @@ dependencies = [
 
 [[package]]
 name = "solitaire"
-version = "3.0.6"
+version = "3.1.0"
 dependencies = [
  "day-build",
  "day-core",
@@ -3568,7 +3568,7 @@ dependencies = [
 
 [[package]]
 name = "sudoku"
-version = "3.0.6"
+version = "3.1.0"
 dependencies = [
  "day-build",
  "day-core",
@@ -3701,7 +3701,7 @@ dependencies = [
 
 [[package]]
 name = "tictactoe"
-version = "3.0.6"
+version = "3.1.0"
 dependencies = [
  "day-build",
  "day-core",
@@ -3806,7 +3806,7 @@ checksum = "009dbb7700f11c55ef83aebbe4c0e9cf1f1ac0844bd8d6f00dc38f302026e13a"
 
 [[package]]
 name = "twentyfortyeight"
-version = "3.0.6"
+version = "3.1.0"
 dependencies = [
  "day-build",
  "day-core",
