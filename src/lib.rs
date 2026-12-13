@@ -69,6 +69,7 @@ day::routes! {
         Pool => "pool",
         ButtonSoccer => "buttonsoccer",
         DotsBoxes => "dotsboxes",
+        Ludo => "ludo",
         Impostor => "impostor",
         MiniGolf => "minigolf",
         FruitDuel => "fruitduel",
@@ -166,6 +167,7 @@ fn game_background(section: Section) -> Color {
         Section::Pool => pool::SURFACE,
         Section::ButtonSoccer => buttonsoccer::SURFACE,
         Section::DotsBoxes => dotsboxes::SURFACE,
+        Section::Ludo => ludo::SURFACE,
         Section::Impostor => impostor::SURFACE,
         Section::MiniGolf => minigolf::SURFACE,
         Section::FruitDuel => fruitduel::SURFACE,
@@ -414,12 +416,13 @@ fn supports_players(section: Section, players: usize, mobile: bool) -> bool {
         | Section::Basketball
         | Section::ButtonSoccer
         | Section::DotsBoxes
+        | Section::Ludo
         | Section::MiniGolf
         | Section::FruitDuel => true,
         _ => players == 1,
     }
 }
-const CATALOG: [Section; 26] = [
+const CATALOG: [Section; 27] = [
     Section::Breakout,
     Section::Sirtet,
     Section::Game2048,
@@ -441,6 +444,7 @@ const CATALOG: [Section; 26] = [
     Section::Pool,
     Section::ButtonSoccer,
     Section::DotsBoxes,
+    Section::Ludo,
     Section::Impostor,
     Section::MiniGolf,
     Section::FruitMerge,
@@ -599,6 +603,14 @@ fn catalog_tile(open: Signal<Option<GameRoute>>, section: Section) -> AnyPiece {
             buttonsoccer::res::str::nav_buttonsoccer(),
             buttonsoccer::buttonsoccer_preview(),
             id!(tile_buttonsoccer),
+        )
+        .any(),
+        Section::Ludo => tile(
+            open,
+            section,
+            ludo::res::str::nav_ludo(),
+            ludo::ludo_preview(),
+            id!(tile_ludo),
         )
         .any(),
         Section::DotsBoxes => tile(
@@ -889,6 +901,9 @@ fn game_cover(
             Section::Pool => pool::pool_page(players.get_untracked()),
             Section::ButtonSoccer => buttonsoccer::buttonsoccer_page(players.get_untracked()),
             Section::DotsBoxes => dotsboxes::dotsboxes_page(players.get_untracked()),
+            Section::Ludo => {
+                ludo::ludo_page(mobile.get_untracked().then(|| players.get_untracked()))
+            }
             Section::Impostor => impostor::impostor_page(players.get_untracked()),
             Section::MiniGolf => minigolf::minigolf_page(players.get_untracked()),
             Section::FruitDuel => fruitduel::fruitduel_page(players.get_untracked()),
@@ -952,6 +967,7 @@ mod catalog_tests {
                 Section::Basketball,
                 Section::ButtonSoccer,
                 Section::DotsBoxes,
+                Section::Ludo,
                 Section::MiniGolf,
                 Section::FruitDuel,
             ] {
@@ -964,6 +980,7 @@ mod catalog_tests {
             Section::Pool,
             Section::ButtonSoccer,
             Section::DotsBoxes,
+            Section::Ludo,
             Section::MiniGolf,
             Section::FruitMerge,
         ] {

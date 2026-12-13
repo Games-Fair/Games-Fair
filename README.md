@@ -1,7 +1,7 @@
 # Games Fair
 
 Solitaire, Block Blast, Breakout, falling blocks, Sudoku, 2048, Mines, Charades, Chess, Flipside,
-Pipes, Match Three, and thirteen additional mobile games in one app. Built with
+Pipes, Match Three, Ludo, and thirteen additional mobile games in one app. Built with
 [Day](https://daybrite.dev) in one Rust codebase and rendered with the platform's own widgets on
 iPhone, Android, HarmonyOS, macOS, Windows, Linux, and the web. Every game runs entirely on the
 device, and your progress is saved when you leave a game and restored when you come back.
@@ -85,7 +85,7 @@ distribution policy, edit `distribution_policy` in `src/lib.rs`.
   with separate sound, vibration, and reduced-motion settings.
 
 On phones, tablets, and touch-device browser profiles, **Players: 1 / 2 / 3 / 4** filters the
-catalog by the number of people playing. Desktop players can play Tic-Tac-Toe, Memory, Pool,
+catalog by the number of people playing. Desktop players can play Tic-Tac-Toe, Memory, Pool, Ludo,
 Button Soccer, Dots and Boxes, Mini Golf, and Fruit Merge alongside the classic solo games.
 Charades, Impostor, Same Thing, Fruit Duel, Paint Fight, Whack-a-Mole, Snakes, and Basketball Hoops use
 the mobile catalog. Flipside also supports pass-and-play on a shared device.
@@ -113,6 +113,11 @@ the mobile catalog. Flipside also supports pass-and-play on a shared device.
 
 - **Button Soccer.** Flick star discs at a soccer ball, using six formations, rebound shots,
   animated goals and a first-to-three match. One to four players, including solo AI.
+- **Ludo.** Race four numbered pawns home on a shared board. A six releases a pawn and earns
+  another roll. Stars are safe, landing on rivals elsewhere captures them, and finishing takes
+  an exact roll. Play against one to three computer opponents or share the board with two to
+  four people. New Game lets desktop players choose the number of players. Space rolls the
+  die and 1–4 select a pawn.
 - **Dots and Boxes.** Claim the fourth side of a box to score and keep your turn. One to four
   players, including an opponent that avoids handing over easy boxes.
 - **Impostor.** Privately reveal roles, discuss clues and vote together. Three to ten players,

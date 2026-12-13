@@ -35,6 +35,8 @@ const KEYS: &[&str] = &[
     "buttonsoccer.settings",
     "dotsboxes.v1",
     "dotsboxes.settings",
+    "ludo.v1",
+    "ludo.settings",
     "minigolf.v2",
     "minigolf.settings",
     "impostor.v2",
@@ -142,6 +144,7 @@ type Page = fn() -> AnyPiece;
 
 /// Each game: its page, and the button that dismisses its first-run how-to-play card.
 const GAMES: &[(&str, Page, &str)] = &[
+    ("ludo", || ludo::ludo_page(Some(4)), "ludo_help_done"),
     (
         "fruitduel",
         || fruitduel::fruitduel_page(4),
@@ -470,7 +473,14 @@ fn selected_player_count_starts_each_game_without_setup() {
         &'static str,
         &'static str,
     );
-    let games: [PartyPage; 10] = [
+    let games: [PartyPage; 11] = [
+        (
+            "ludo.v1",
+            |n| ludo::ludo_page(Some(n)),
+            4,
+            "ludo_help_done",
+            "humans",
+        ),
         (
             "dotsboxes.v1",
             dotsboxes::dotsboxes_page,

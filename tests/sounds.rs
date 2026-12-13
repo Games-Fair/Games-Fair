@@ -13,6 +13,7 @@ const GAMES: &[(&str, &[Sfx])] = &[
     ("basketball", basketball::SOUNDS),
     ("buttonsoccer", buttonsoccer::SOUNDS),
     ("dotsboxes", dotsboxes::SOUNDS),
+    ("ludo", ludo::SOUNDS),
     ("fruitduel", fruitduel::SOUNDS),
     ("fruitmerge", fruitmerge::SOUNDS),
     ("minigolf", minigolf::SOUNDS),

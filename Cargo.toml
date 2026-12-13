@@ -54,6 +54,7 @@ snakes = { path = "games/snakes" }
 paintfight = { path = "games/paintfight" }
 pool = { path = "games/pool" }
 basketball = { path = "games/basketball" }
+ludo = { path = "games/ludo" }
 dotsboxes = { path = "games/dotsboxes" }
 minigolf = { path = "games/minigolf" }
 fruitduel = { path = "games/fruitduel" }
@@ -132,6 +133,7 @@ members = [
     "games/pool",
     "games/basketball",
     "games/dotsboxes",
+    "games/ludo",
     "games/minigolf",
     "games/fruitmerge",
     "games/fruitduel",
