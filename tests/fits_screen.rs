@@ -385,20 +385,20 @@ fn every_game_fits_a_sideways_zoomed_mini() {
     assert!(problems.is_empty(), "{}", problems.join("\n"));
 }
 
-/// Sudoku's board and keypad: their full size where the screen has room, and shrunk to fit
-/// where it does not, never past a size a finger can still hit.
+/// Check the visible cells, not just the space offered to the board. The keypad must stay
+/// reachable on small phones, while the board fills the iPad mini in either orientation.
 #[test]
 fn sudoku_board_and_keypad_size_to_the_screen() {
-    // (window, the board's cells' span, a digit key's side): the default zoom keeps today's
-    // sizes, a 350-point board whose rim leaves its nine cells 342 points.
-    let cases = [
-        ((375.0, 734.0), 342.0..=342.0, 64.0..=64.0),
-        ((320.0, 621.0), 290.0..=320.0, 50.0..=64.0),
-        ((320.0, 548.0), 220.0..=320.0, 50.0..=64.0),
-        // A 13 mini held sideways with Display Zoom: the keypad moves beside the board.
-        ((607.0, 299.0), 200.0..=300.0, 40.0..=64.0),
-    ];
-    for ((width, height), board, key) in cases {
+    // Width, height, minimum cell-grid span in points, and whether the controls belong beside it.
+    for (width, height, min_board, beside) in [
+        (375.0, 734.0, 350.0, false),
+        (320.0, 621.0, 295.0, false),
+        (320.0, 548.0, 280.0, false),
+        (607.0, 299.0, 275.0, true),
+        (768.0, 1004.0, 735.0, false),
+        (1024.0, 748.0, 724.0, true),
+        (600.0, 1320.0, 576.0, false),
+    ] {
         let mut seen = false;
         with_games(width, height, |name, stage, s| {
             if name != "sudoku" || stage != "page" {
@@ -406,27 +406,41 @@ fn sudoku_board_and_keypad_size_to_the_screen() {
             }
             seen = true;
             let state = s.state.borrow();
-            let b = frame_of(&state, "su_board");
-            let k = frame_of(&state, "su_key:5");
-            let at = format!("{width}×{height}");
+            let board = frame_of(&state, "su_board");
+            let key = frame_of(&state, "su_key:1");
+            let status = frame_of(&state, "su_time");
+            let at = format!("{width}×{height}: board {board:?}, key {key:?}");
+            assert!(board.size.width >= min_board - SLACK, "{at}");
+            assert!((board.size.width - board.size.height).abs() < SLACK, "{at}");
             assert!(
-                (b.size.width - b.size.height).abs() < 1.0,
-                "{at}: board {b:?} is not square"
+                (44.0 - SLACK..=64.0 + SLACK).contains(&key.size.width),
+                "{at}"
             );
-            assert!(
-                board.contains(&b.size.width.round()),
-                "{at}: board {b:?}, wanted {board:?}"
-            );
-            assert!(
-                key.contains(&k.size.width.round()),
-                "{at}: key {k:?}, wanted {key:?}"
-            );
-            assert!(
-                (k.size.width - k.size.height).abs() < 1.0,
-                "{at}: key {k:?} is not square"
-            );
+            assert!((key.size.width - key.size.height).abs() < SLACK, "{at}");
+            let center_y = board.origin.y + board.size.height / 2.0;
+            if beside {
+                assert!(key.origin.x >= board.origin.x + board.size.width, "{at}");
+                assert!((center_y - height / 2.0).abs() < SLACK, "{at}");
+            } else {
+                assert!(
+                    (board.origin.x + board.size.width / 2.0 - width / 2.0).abs() < SLACK,
+                    "{at}"
+                );
+                assert!(
+                    board.origin.y >= status.origin.y + status.size.height,
+                    "{at}"
+                );
+                let spare = key.origin.y - (board.origin.y + board.size.height);
+                assert!(spare >= 0.0, "{at}");
+                // A board above center must already be against the keypad's 8pt gap and 4pt rim.
+                assert!(
+                    (center_y - height / 2.0).abs() < SLACK
+                        || (center_y < height / 2.0 && spare <= 12.0 + SLACK),
+                    "{at}"
+                );
+            }
         });
-        assert!(seen, "sudoku never opened");
+        assert!(seen, "Sudoku never opened");
     }
 }
 

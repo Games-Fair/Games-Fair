@@ -16,7 +16,7 @@ use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
 use day_pieces::prelude::*;
-use day_spec::{HeightClass, Key, KeyEvent, LineCap, LineJoin, StrokeStyle};
+use day_spec::{Key, KeyEvent, LineCap, LineJoin, Proposal, StrokeStyle};
 use gamekit::chrome::cues::{self, with};
 use gamekit::chrome::{self, Cue, Feedback, Sfx, sfx};
 
@@ -30,12 +30,7 @@ const SAVE_KEY: &str = "sudoku.v2";
 const RECORDS_KEY: &str = "sudoku.records";
 const SETTINGS_KEY: &str = "sudoku.settings";
 
-// The sizes below are each piece's largest: the board and the keypad take them where the screen
-// has room, and shrink in proportion where it does not (a 320-point-wide phone with Display
-// Zoom, a phone held sideways), so the page never scrolls to reach its own controls.
-const CELL: f64 = 38.0;
 const BOARD_PAD: f64 = 4.0;
-const BOARD: f64 = CELL * 9.0 + BOARD_PAD * 2.0;
 /// Keys are square: as tall as they are wide.
 const KEY_W: f64 = 64.0;
 const KEY_H: f64 = KEY_W;
@@ -756,18 +751,7 @@ pub fn sudoku_page() -> AnyPiece {
     .id(id!(su_backdrop))
     .grow(Dimension::Both);
 
-    // A phone held sideways has a compact height: the keypad moves beside the board there,
-    // where under it would leave the board no room at all.
-    let page = {
-        let (pu, lu) = (ui.clone(), ui.clone());
-        when(
-            || day_core::size_class().is_some_and(|c| c.height == HeightClass::Compact),
-            move || landscape_page(&lu),
-        )
-        .otherwise(move || portrait_page(&pu))
-    };
-    let page = zstack((page,)).grow(Dimension::Both).id(id!(su_page));
-
+    let page = game_page(ui.clone()).id(id!(su_page));
     zstack((backdrop, page, overlays(ui), ticker)).any()
 }
 
@@ -782,54 +766,104 @@ fn header(ui: &Rc<Ui>) -> AnyPiece {
     })
 }
 
-/// The page held upright. Not `chrome::game_frame`, which centers the play area between the
-/// readouts and the footer: the board is pinned under the readouts, the keypad to the foot of
-/// the page, and the slack falls between them. The keypad's height follows the screen's width,
-/// and the board takes the height that leaves, so on a short or narrow screen both shrink and
-/// nothing scrolls.
-fn portrait_page(ui: &Rc<Ui>) -> AnyPiece {
-    column((
-        header(ui),
-        status_bar(ui.clone()),
-        zstack((board_grid(ui.clone()).padding(Insets::horizontal(chrome::EDGE)),))
-            .align(Alignment::Top)
-            .grow(Dimension::Both),
-        control_pad(ui.clone()).padding(Insets {
-            bottom: 16.0,
-            ..Insets::all(12.0)
-        }),
-    ))
-    .align(HAlign::Center)
-    .grow(Dimension::Both)
-    .any()
+/// Keep the same cells and controls mounted when the window rotates or resizes.
+fn game_page(ui: Rc<Ui>) -> impl Piece {
+    let heading = column((header(&ui), status_bar(ui.clone()))).align(HAlign::Center);
+    let board = board_grid(ui.clone());
+    let pad = control_pad(ui);
+    day_core::piece_fn(move |cx| {
+        let page = cx.layout_only(
+            Rc::new(SudokuLayout),
+            day_core::Flex {
+                grow_w: true,
+                grow_h: true,
+                ..Default::default()
+            },
+            day_core::Boundary::No,
+        );
+        cx.under(page, |cx| {
+            heading.build(cx);
+            board.build(cx);
+            pad.build(cx);
+        });
+        page
+    })
 }
 
-/// The page on a phone held sideways: the board on the leading half, the readouts and the
-/// keypad on the trailing half, each as large as its half allows.
-fn landscape_page(ui: &Rc<Ui>) -> AnyPiece {
-    column((
-        header(ui),
-        row((
-            zstack((board_grid(ui.clone()).padding(Insets {
-                bottom: chrome::EDGE,
-                ..Insets::horizontal(chrome::EDGE)
-            }),))
-            .grow(Dimension::Both),
-            column((
-                status_bar(ui.clone()),
-                zstack((control_pad(ui.clone()),)).grow(Dimension::Both),
-            ))
-            .align(HAlign::Center)
-            .padding(Insets {
-                bottom: chrome::EDGE,
-                ..Insets::horizontal(12.0)
-            })
-            .grow(Dimension::Both),
-        ))
-        .grow(Dimension::Both),
-    ))
-    .grow(Dimension::Both)
-    .any()
+struct SudokuLayout;
+
+impl day_core::Layout for SudokuLayout {
+    fn measure(
+        &self,
+        _: &mut dyn day_core::LayoutOps,
+        _: &[day_core::RNode],
+        proposal: Proposal,
+    ) -> Size {
+        Size::new(
+            proposal.width.unwrap_or(PAD_W),
+            proposal.height.unwrap_or(PAD_H + PAD_W),
+        )
+    }
+
+    fn place(&self, cx: &mut dyn day_core::LayoutOps, children: &[day_core::RNode], bounds: Rect) {
+        let &[heading, board, pad] = children else {
+            return;
+        };
+        let gap = chrome::EDGE;
+        let w = (bounds.size.width - 2.0 * gap).max(0.0);
+        let h = (bounds.size.height - 2.0 * gap).max(0.0);
+        let aspect = PAD_W / PAD_H;
+        // Keep digit keys at least as wide as the game's other touch targets where space permits.
+        let min_pad = w.min(5.0 * chrome::BUTTON + 4.0 * KEY_GAP);
+        let heading_h = cx
+            .measure_child(heading, Proposal::new(Some(w), None))
+            .height
+            .min(h);
+        let stacked = w.min((h - heading_h - 2.0 * gap - min_pad / aspect).max(0.0));
+        let beside = h.min((w - min_pad - gap).max(0.0));
+
+        if beside > stacked {
+            let panel_w = w - beside - gap;
+            let panel_x = 2.0 * gap + beside;
+            let heading_h = cx
+                .measure_child(heading, Proposal::new(Some(panel_w), None))
+                .height
+                .min(h);
+            let pad_w = PAD_W
+                .min(panel_w)
+                .min((h - heading_h - gap).max(0.0) * aspect);
+            let pad_h = pad_w / aspect;
+            cx.place_child(
+                board,
+                Rect::new(gap, gap + (h - beside) / 2.0, beside, beside),
+            );
+            cx.place_child(heading, Rect::new(panel_x, gap, panel_w, heading_h));
+            let pad_y = ((h - pad_h) / 2.0).max(heading_h + gap).min(h - pad_h);
+            cx.place_child(
+                pad,
+                Rect::new(panel_x + (panel_w - pad_w) / 2.0, gap + pad_y, pad_w, pad_h),
+            );
+        } else {
+            // Target the center of the whole page. Stop where the header or the keypad needs room.
+            let latest_top = h - stacked - gap - min_pad / aspect;
+            let top = ((h - stacked) / 2.0)
+                .min(latest_top)
+                .max((heading_h + gap).min(h));
+            let pad_w = PAD_W
+                .min(w)
+                .min((h - top - stacked - gap).max(0.0) * aspect);
+            let pad_h = pad_w / aspect;
+            cx.place_child(heading, Rect::new(gap, gap, w, heading_h));
+            cx.place_child(
+                board,
+                Rect::new(gap + (w - stacked) / 2.0, gap + top, stacked, stacked),
+            );
+            cx.place_child(
+                pad,
+                Rect::new(gap + (w - pad_w) / 2.0, gap + h - pad_h, pad_w, pad_h),
+            );
+        }
+    }
 }
 
 /// The page's key handler, for every canvas a press can focus (docs/menus.md).
@@ -892,7 +926,6 @@ fn status_bar(ui: Rc<Ui>) -> impl Piece {
 }
 
 /// The 9×9 board: Day's eager grid of interactive cell canvases, with the pause cover over it.
-/// The board is square and at most [`BOARD`] across; it shrinks to fit what it is offered.
 fn board_grid(ui: Rc<Ui>) -> impl Piece {
     let mut rows = Vec::new();
     for r in 0..9usize {
@@ -950,15 +983,12 @@ fn board_grid(ui: Rc<Ui>) -> impl Piece {
             },
         )
     };
-    // As large a square as the board is offered, up to its natural size: the cells share the
-    // width, and each is as tall as it is wide.
     zstack((
         rim,
         grid(rows).padding(BOARD_PAD).id(id!(su_board)),
         pause_cover,
     ))
     .aspect_ratio(1.0)
-    .max_width(BOARD)
 }
 
 fn cell_piece(ui: Rc<Ui>, r: usize, c: usize) -> AnyPiece {
