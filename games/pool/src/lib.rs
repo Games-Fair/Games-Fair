@@ -641,13 +641,12 @@ fn draw_game(
             Color::hex(0xDFC492),
             4.5 * s,
         );
-        let path = g.shot_guide(v);
-        if let Some(end) = path.last() {
-            draw_guide(d, &path, point, s);
+        if let Some(guide) = g.shot_guide(v) {
+            draw_guide(d, &guide.initial_path, point, s);
             d.stroke(
                 Shape::Ellipse(rect(
-                    end.pos.x - BALL_R,
-                    end.pos.y - BALL_R,
+                    guide.end.x - BALL_R,
+                    guide.end.y - BALL_R,
                     BALL_R * 2.0,
                     BALL_R * 2.0,
                 )),
@@ -731,23 +730,19 @@ fn draw_game(
     }
 }
 fn draw_guide(d: &mut Draw, path: &[GuidePoint], point: impl Fn(Vec2) -> Point, scale: f64) {
-    // Batch adjacent steps with the same visible opacity, preserving every change of direction.
+    // Adjacent samples on the aim line can share a stroke when their opacity matches.
     let launch_speed = path[0].speed;
     let shade = |p: &GuidePoint| ((p.speed / launch_speed).min(1.0) * 48.0).round() as u8;
     let mut start = point(path[0].pos);
     for run in path[1..].chunk_by(|a, b| shade(a) == shade(b)) {
-        let mut line = day_spec::Path::default();
-        line.segs.push(day_spec::PathSeg::Move(start));
-        for sample in run {
-            start = point(sample.pos);
-            line.segs.push(day_spec::PathSeg::Line(start));
-        }
+        let end = point(run[run.len() - 1].pos);
         let opacity = 0.06 + 0.9 * f64::from(shade(&run[0])) / 48.0;
         d.stroke(
-            Shape::Path(line),
+            Shape::Line(start, end),
             Color::rgba(1.0, 1.0, 1.0, opacity),
             2.0 * scale,
         );
+        start = end;
     }
 }
 fn card(ui: Rc<Ui>, o: Overlay) -> AnyPiece {
@@ -979,13 +974,13 @@ mod input_tests {
                 let Gesture::Aim { start } = aiming.gesture else {
                     panic!("expected aim");
                 };
-                let guide = u.game.borrow().shot_guide(start - aiming.pos);
-                assert_eq!(guide[0].pos.distance(cue), 0.0);
-                assert_eq!(guide[0].speed, model::MAX_SHOT_SPEED);
+                let guide = u.game.borrow().shot_guide(start - aiming.pos).unwrap();
+                assert_eq!(guide.initial_path[0].pos.distance(cue), 0.0);
+                assert_eq!(guide.initial_path[0].speed, model::MAX_SHOT_SPEED);
                 u.touches(&[contact(1, TouchPhase::Ended, end.x, end.y)]);
                 let g = u.game.borrow();
                 assert!(g.moving);
-                assert_eq!(g.cue_impact, guide[0].speed);
+                assert_eq!(g.cue_impact, guide.initial_path[0].speed);
                 assert!(g.balls[0].velocity.dot(pull) < 0.0);
             }
         });

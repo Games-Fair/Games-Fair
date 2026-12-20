@@ -36,6 +36,11 @@ pub struct GuidePoint {
     pub speed: f64,
 }
 
+pub struct ShotGuide {
+    pub initial_path: Vec<GuidePoint>,
+    pub end: Vec2,
+}
+
 /// Transient presentation event at the point where the ball entered the pocket.
 #[derive(Clone, Debug)]
 pub struct PocketEvent {
@@ -182,7 +187,7 @@ impl Game {
         self.accumulator += active.min(0.1);
         while self.accumulator >= STEP && !self.finished {
             self.accumulator -= STEP;
-            self.pool_step(STEP)
+            self.pool_step(STEP);
         }
         if self.computer_turn() {
             self.ai_wait += active;
@@ -217,40 +222,36 @@ impl Game {
         self.black_early = false;
         true
     }
-    pub fn shot_guide(&self, direction: Vec2) -> Vec<GuidePoint> {
+    pub fn shot_guide(&self, direction: Vec2) -> Option<ShotGuide> {
         let mut preview = self.clone();
         if !preview.shoot(direction) {
-            return Vec::new();
+            return None;
         }
-        let mut path = vec![GuidePoint {
+        let mut initial_path = vec![GuidePoint {
             pos: preview.balls[0].pos,
             speed: preview.cue_impact,
         }];
+        let mut contacted = false;
         while preview.moving {
-            preview.pool_step(STEP);
+            let incoming = preview.balls[0].velocity;
+            contacted |= preview.pool_step(STEP);
             let cue = &preview.balls[0];
-            // A stationary cue can still be struck by a returning object ball.
-            let prev = path.last().expect("path starts at the cue ball");
-            if cue.pos.x != prev.pos.x || cue.pos.y != prev.pos.y {
-                let speed = if cue.pocketed {
-                    preview
-                        .pocket_events
-                        .iter()
-                        .find(|e| e.ball == 0)
-                        .map_or(0.0, |e| e.velocity.x.hypot(e.velocity.y))
-                } else {
-                    cue.velocity.x.hypot(cue.velocity.y)
-                };
-                path.push(GuidePoint {
+            // The first contact ends the line. Later movement only affects the target circle.
+            if !contacted {
+                let velocity = if cue.pocketed { incoming } else { cue.velocity };
+                initial_path.push(GuidePoint {
                     pos: cue.pos,
-                    speed,
+                    speed: velocity.x.hypot(velocity.y),
                 });
             }
             if cue.pocketed {
                 break;
             }
         }
-        path
+        Some(ShotGuide {
+            initial_path,
+            end: preview.balls[0].pos,
+        })
     }
 
     pub fn placement_area(&self) -> Option<PlacementArea> {
@@ -332,10 +333,12 @@ impl Game {
         }
         self.shoot(best.1);
     }
-    fn pool_step(&mut self, dt: f64) {
+    /// Advance the shot and report whether the cue ball contacted a cushion or another ball.
+    fn pool_step(&mut self, dt: f64) -> bool {
         if !self.moving {
-            return;
+            return false;
         }
+        let mut cue_contact = false;
         for (i, b) in self.balls.iter_mut().enumerate() {
             if b.pocketed {
                 continue;
@@ -372,12 +375,14 @@ impl Game {
                 continue;
             }
             if b.pos.x < CUSHION || b.pos.x > WIDTH - CUSHION {
+                cue_contact |= i == 0;
                 self.impact = self.impact.max(b.velocity.x.abs());
                 self.cushion_impact = self.cushion_impact.max(b.velocity.x.abs());
                 b.velocity.x *= -0.88;
                 b.pos.x = b.pos.x.clamp(CUSHION, WIDTH - CUSHION);
             }
             if b.pos.y < CUSHION || b.pos.y > HEIGHT - CUSHION {
+                cue_contact |= i == 0;
                 self.impact = self.impact.max(b.velocity.y.abs());
                 self.cushion_impact = self.cushion_impact.max(b.velocity.y.abs());
                 b.velocity.y *= -0.88;
@@ -404,6 +409,7 @@ impl Game {
                 if dist >= BALL_R * 2.0 {
                     continue;
                 }
+                cue_contact |= i == 0;
                 let (nx, ny) = if dist < 0.001 {
                     (1.0, 0.0)
                 } else {
@@ -449,6 +455,7 @@ impl Game {
             }
             self.ai_wait = 0.0;
         }
+        cue_contact
     }
     /// A completed round contributes once, including when restored before the result animation.
     pub fn record_result(&mut self) {
@@ -550,16 +557,18 @@ mod tests {
         assert_eq!(g.placement_area(), None);
     }
     #[test]
-    fn preview_matches_released_shots_through_stops_banks_contacts_and_scratches() {
+    fn guide_draws_only_the_initial_path_and_marks_the_final_cue_position() {
         for (direction, scratch) in [
             (Vec2::new(0.0, -8.0), false),    // soft shot on open cloth
             (Vec2::new(60.0, 0.0), false),    // rebounds across its outgoing path
+            (Vec2::new(60.0, 30.0), false),   // banks at an angle
             (Vec2::new(0.0, -175.0), false),  // hits the rack
             (Vec2::new(-162.0, 132.0), true), // near left pocket
         ] {
             let mut game = Game::new(2);
             let start = game.balls[0].pos;
-            let path = game.shot_guide(direction);
+            let guide = game.shot_guide(direction).unwrap();
+            let path = &guide.initial_path;
             assert_eq!(game.balls[0].pos.distance(start), 0.0);
             assert!(!game.moving);
             assert_eq!(path[0].pos.distance(start), 0.0);
@@ -567,13 +576,21 @@ mod tests {
             assert_eq!(path[0].speed, game.cue_impact);
             let mut banked = false;
             let mut hit_ball = false;
+            let mut samples = path[1..].iter();
             while game.moving {
                 game.tick(STEP, [None; 4]);
                 banked |= game.cushion_impact > 0.0;
                 hit_ball |= game.ball_impact > 0.0;
+                if !banked && !hit_ball {
+                    assert_eq!(samples.next().unwrap().pos.distance(game.balls[0].pos), 0.0);
+                }
+                if game.balls[0].pocketed {
+                    break;
+                }
             }
+            assert!(samples.next().is_none());
             let end = path.last().unwrap();
-            assert_eq!(end.pos.distance(game.balls[0].pos), 0.0);
+            assert_eq!(guide.end.distance(game.balls[0].pos), 0.0);
             assert_eq!(game.balls[0].pocketed, scratch);
             if direction.x == 60.0 {
                 assert!(banked);
@@ -587,7 +604,7 @@ mod tests {
                 assert_eq!(end.speed, 0.0);
             }
         }
-        assert!(Game::new(2).shot_guide(Vec2::new(1.0, 1.0)).is_empty());
+        assert!(Game::new(2).shot_guide(Vec2::new(1.0, 1.0)).is_none());
     }
 
     #[test]
