@@ -233,7 +233,7 @@ fn preferences() -> Prefs {
         )
         .group(
             Group::new("general", crate::res::str::settings_general())
-                .icon(Symbol::Settings)
+                .icon(crate::res::vectors::gearshape.symbol())
                 .row(language_row(res::locales::ALL)),
         )
         .group(
