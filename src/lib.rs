@@ -390,7 +390,7 @@ fn tile(
             open.set(Some(route));
         }
     })
-    .a11y(move |a| a.label(a11y_title))
+    .a11y(move |a| a.label(a11y_title).role(Role::Button))
     .id(id)
     // Last, so the home grid sees a growing cell and stretches its columns to the width.
     .grow(Dimension::Width)

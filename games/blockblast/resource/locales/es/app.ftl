@@ -2,6 +2,7 @@
 
 nav_blockblast = Revientabloques
 bb_board_a11y = Tablero y bandeja de piezas de Revientabloques
+bb_board_value = Casillas ocupadas: { $filled } de { $total } · Piezas que caben: { $fit } de { $pieces }
 bb_no_moves = Ninguna pieza de la bandeja cabe en el tablero.
 bb_combo = Combo ×{ $n }
 bb_lines = { $n } líneas

@@ -3,6 +3,12 @@
 nav_breakout = Разбей стену
 bk_level_caption = Уровень
 bk_lives = Жизни
+bk_field_a11y = Игровое поле
+bk_bricks_left = { $n ->
+    [one] Остался { $n } кирпич
+    [few] Осталось { $n } кирпича
+   *[other] Осталось { $n } кирпичей
+}
 bk_tap_to_launch = НАЖМИТЕ, ЧТОБЫ ЗАПУСТИТЬ
 bk_drag_to_move = ПРОВЕДИТЕ, ЧТОБЫ ДВИГАТЬ
 bk_level_clear = УРОВЕНЬ { $n } ПРОЙДЕН!

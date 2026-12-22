@@ -52,6 +52,14 @@ impl BoardGame for Game {
     fn finished(&self) -> bool {
         self.finished
     }
+    // The scores sit in the board's corners, so the spoken status carries them too.
+    fn spoken_status(&self) -> day_localization_ui::LocalizedText {
+        if self.finished {
+            self.result_title()
+        } else {
+            host::with_scores(self, self.status())
+        }
+    }
     fn needs_frame(&self) -> bool {
         self.delay > 0.0
             || (self.last.is_some() && self.pulse < BOX_POP)
@@ -109,6 +117,12 @@ impl BoardGame for Game {
             Color::hex(bg),
         );
         let (x, y, c) = grid(s);
+        // Reduced motion shows the last line and its boxes whole, without drawing them in.
+        let pulse = if day_core::reduce_motion() {
+            1.0
+        } else {
+            self.pulse
+        };
         d.fill(
             Shape::RoundedRect(Rect::new(0.0, y - c * 0.75, s.width, c * 6.5), c * 0.45),
             Color::hex([0xFFE7E6, 0xD9F6FC, 0xEAF7DE, 0xFFF5D8][self.turn]),
@@ -117,7 +131,7 @@ impl BoardGame for Game {
             if self.boxes[b] >= 0 {
                 let color = COLORS[self.boxes[b] as usize];
                 let pop = if self.last.is_some_and(|e| Game::boundaries(b).contains(&e)) {
-                    (self.pulse / BOX_POP).min(1.0)
+                    (pulse / BOX_POP).min(1.0)
                 } else {
                     1.0
                 };
@@ -144,7 +158,7 @@ impl BoardGame for Game {
                 Color::WHITE
             };
             if self.last == Some(e) {
-                let t = (self.pulse / 0.18).min(1.0);
+                let t = (pulse / 0.18).min(1.0);
                 b = Point::new(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t);
             }
             line(d, a, b, c * 0.17, color);

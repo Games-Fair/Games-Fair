@@ -52,6 +52,14 @@ impl BoardGame for Game {
     fn finished(&self) -> bool {
         self.finished
     }
+    // The scores sit in the board's corners, so the spoken status carries them too.
+    fn spoken_status(&self) -> day_localization_ui::LocalizedText {
+        if self.finished {
+            self.result_title()
+        } else {
+            host::with_scores(self, self.status())
+        }
+    }
     fn needs_frame(&self) -> bool {
         self.moving
             || self.delay > 0.0

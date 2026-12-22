@@ -3,6 +3,11 @@
 nav_breakout = Mauerbrecher
 bk_level_caption = Stufe
 bk_lives = Leben
+bk_field_a11y = Spielfeld
+bk_bricks_left = { $n ->
+    [one] Noch { $n } Stein
+   *[other] Noch { $n } Steine
+}
 bk_tap_to_launch = TIPPEN ZUM STARTEN
 bk_drag_to_move = ZIEHEN ZUM BEWEGEN
 bk_level_clear = LEVEL { $n } GESCHAFFT!

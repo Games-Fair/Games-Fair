@@ -25,7 +25,7 @@ pub fn header(
     row((
         chrome::close_button(),
         switch(active, move |player| {
-            chrome::fitted_title(
+            chrome::fitted_heading(
                 title.clone(),
                 chrome::TITLE,
                 FontWeight::Heavy,
@@ -66,10 +66,12 @@ pub fn result_banner(title: LocalizedText, winner: Option<Color>) -> AnyPiece {
         );
         d.fill(Shape::RoundedRect(Rect::new(5., 24., 20., 3.), 1.5), ink);
     })
+    .a11y(|a| a.decorative())
     .frame(30., 30.);
     row((
         crown,
         label(title)
+            .a11y(|a| a.role(Role::Heading(2)))
             .font(Font::Title2)
             .weight(FontWeight::Heavy)
             .color(ink)
@@ -158,6 +160,8 @@ pub fn player_card(
                     );
                 }
             })
+            // The score above it says the same in words.
+            .a11y(|a| a.decorative())
             .height(4.0)
             .grow(Dimension::Width)
         }),

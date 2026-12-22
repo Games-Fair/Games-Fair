@@ -302,7 +302,11 @@ pub fn tictactoe_page(players: usize) -> AnyPiece {
             let mut faces = step.faces.get();
             for i in 0..9 {
                 let target = f64::from(g.cells[i] != 0);
-                faces[i] += (target - faces[i]).clamp(-delta * 5.0, delta * 5.0);
+                faces[i] = if day_core::reduce_motion() {
+                    target
+                } else {
+                    faces[i] + (target - faces[i]).clamp(-delta * 5.0, delta * 5.0)
+                };
             }
             step.faces.set(faces);
             if g.finished {

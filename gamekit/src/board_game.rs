@@ -84,6 +84,15 @@ pub trait BoardGame: Clone + Serialize + DeserializeOwned + 'static {
     fn status(&self) -> LocalizedText {
         crate::res::str::party_turn(self.player_name(self.turn()).format())
     }
+    /// The board's spoken value: [`Self::status`] while the game runs, the result once it is
+    /// over. A game that draws its scores on the board adds them with [`with_scores`].
+    fn spoken_status(&self) -> LocalizedText {
+        if self.finished() {
+            self.result_title()
+        } else {
+            self.status()
+        }
+    }
     fn result_title(&self) -> LocalizedText {
         let w = self.winners();
         if self.players() == 1 {
@@ -222,6 +231,21 @@ impl<G: BoardGame> Ui<G> {
         self.wake.notify();
     }
 }
+/// `status` followed by each player's score, for a board's spoken value: the scores
+/// [`scores`] draws in the board's corners.
+pub fn with_scores<G: BoardGame>(game: &G, status: LocalizedText) -> LocalizedText {
+    (0..game.players()).fold(status, |text, p| {
+        crate::res::str::party_status_detail(crate::res::str::PartyStatusDetail {
+            status: text.format(),
+            detail: crate::res::str::party_series_score(crate::res::str::PartySeriesScore {
+                player: game.player_name(p).format(),
+                wins: f64::from(game.score(p)),
+            })
+            .format(),
+        })
+    })
+}
+
 pub fn page<G: BoardGame>(players: usize, config: Config) -> AnyPiece {
     page_with_art::<G>(players, config, |_, _| {})
 }
@@ -314,7 +338,7 @@ pub fn page_with_art<G: BoardGame>(
             let a = a.clone();
             move || {
                 a.repaint.track();
-                a.game.borrow().status()
+                a.game.borrow().spoken_status()
             }
         })
     })
@@ -330,10 +354,11 @@ pub fn page_with_art<G: BoardGame>(
             );
             chrome::draw_cross_glyph(d, c, 20.0, Color::hex(0x9DBCD0));
         })
-        .frame(44.0, 44.0)
         .on_tap(move || p.pause())
+        // Before the frame, which wraps the canvas in a layout node an annotation would miss.
         .a11y(|a| a.label(crate::res::str::gk_pause()).role(Role::Button))
         .id(ui.config.pause_id.clone())
+        .frame(44.0, 44.0)
         .padding(6.0),
     );
     let u = ui.clone();

@@ -3,6 +3,11 @@
 nav_breakout = Breakout
 bk_level_caption = Level
 bk_lives = Lives
+bk_field_a11y = Play area
+bk_bricks_left = { $n ->
+    [one] { $n } brick left
+   *[other] { $n } bricks left
+}
 bk_tap_to_launch = TAP TO LAUNCH
 bk_drag_to_move = DRAG TO MOVE PADDLE
 bk_level_clear = LEVEL { $n } CLEAR!

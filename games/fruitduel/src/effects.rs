@@ -123,6 +123,10 @@ impl Game {
                 flash * 0.48,
             );
         }
+        // The flying pieces are decoration: none under reduced motion.
+        if day_core::reduce_motion() {
+            return;
+        }
         for i in 0..9 {
             // The lattice staggers size and flight time without advancing the game RNG.
             let phase = ((i * 5) % 9) as f64 / 9.0;

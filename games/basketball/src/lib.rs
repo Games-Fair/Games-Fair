@@ -269,7 +269,7 @@ pub fn basketball_page(players: usize) -> AnyPiece {
             chrome::draw_cross_glyph(d, c, 21.0, Color::hex(0x9DBCD0));
         })
         .on_tap(move || u.pause())
-        .a11y(|a| a.label(gamekit::res::str::gk_paused()).role(Role::Button))
+        .a11y(|a| a.label(gamekit::res::str::gk_pause()).role(Role::Button))
         .id(id!(basketball_pause))
         .frame(44.0, 44.0)
         .padding(12.0),

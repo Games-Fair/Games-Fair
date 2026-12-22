@@ -6,6 +6,13 @@ mi_time = Zeit
 mi_flag_mode = Flaggenmodus
 mi_flag_mode_a11y = Flaggenmodus: Antippen setzt eine Flagge
 mi_board_a11y = Minenfeld
+mi_a11y_covered = Verdeckt
+mi_a11y_flagged = Markiert
+mi_a11y_mine = Mine
+mi_a11y_near = { $n ->
+    [one] 1 Mine angrenzend
+   *[other] { $n } Minen angrenzend
+}
 mi_swept = GERÄUMT!
 mi_boom = BUMM!
 mi_best_time = Bestzeit

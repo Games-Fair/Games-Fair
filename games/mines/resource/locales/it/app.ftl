@@ -6,6 +6,13 @@ mi_time = Tempo
 mi_flag_mode = Modalità bandiera
 mi_flag_mode_a11y = Modalità bandiera: tocca per mettere una bandiera
 mi_board_a11y = Tabellone di Campo minato
+mi_a11y_covered = Coperta
+mi_a11y_flagged = Con bandiera
+mi_a11y_mine = Mina
+mi_a11y_near = { $n ->
+    [one] 1 mina vicina
+   *[other] { $n } mine vicine
+}
 mi_swept = BONIFICATO!
 mi_boom = BOOM!
 mi_best_time = Miglior tempo

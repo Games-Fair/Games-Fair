@@ -3,6 +3,8 @@
 nav_breakout = ブロック崩し
 bk_level_caption = レベル
 bk_lives = 残りライフ
+bk_field_a11y = プレイエリア
+bk_bricks_left = 残りのレンガ：{ $n }個
 bk_tap_to_launch = タップでスタート
 bk_drag_to_move = ドラッグでパドル移動
 bk_level_clear = レベル { $n } クリア！

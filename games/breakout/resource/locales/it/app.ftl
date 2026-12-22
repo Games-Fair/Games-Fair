@@ -3,6 +3,11 @@
 nav_breakout = Spaccamattoni
 bk_level_caption = Livello
 bk_lives = Vite
+bk_field_a11y = Area di gioco
+bk_bricks_left = { $n ->
+    [one] Resta { $n } mattone
+   *[other] Restano { $n } mattoni
+}
 bk_tap_to_launch = TOCCA PER LANCIARE
 bk_drag_to_move = TRASCINA PER MUOVERE
 bk_level_clear = LIVELLO { $n } SUPERATO!

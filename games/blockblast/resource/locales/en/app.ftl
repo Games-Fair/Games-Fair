@@ -2,6 +2,7 @@
 
 nav_blockblast = Block Blast
 bb_board_a11y = Block Blast board and piece tray
+bb_board_value = Squares filled: { $filled } of { $total } · Pieces that fit: { $fit } of { $pieces }
 bb_no_moves = No piece in the tray fits on the board.
 bb_combo = Combo ×{ $n }
 bb_lines = { $n } Lines

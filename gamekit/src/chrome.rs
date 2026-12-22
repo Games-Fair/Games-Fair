@@ -323,6 +323,27 @@ const LEGIBLE: f64 = 10.0;
 /// legible size. A label in that spot wraps or ellipsizes instead, one letter per line at worst.
 /// Give it `.grow(Dimension::Width)` so it takes what the row has left.
 pub fn fitted_title(text: LocalizedText, size: f64, weight: FontWeight, color: Color) -> AnyPiece {
+    fitted(text, size, weight, color, None)
+}
+
+/// A [`fitted_title`] that heads its screen: the game's name in the header row, which a screen
+/// reader then offers among the page's headings.
+pub(crate) fn fitted_heading(
+    text: LocalizedText,
+    size: f64,
+    weight: FontWeight,
+    color: Color,
+) -> AnyPiece {
+    fitted(text, size, weight, color, Some(Role::Heading(1)))
+}
+
+fn fitted(
+    text: LocalizedText,
+    size: f64,
+    weight: FontWeight,
+    color: Color,
+    role: Option<Role>,
+) -> AnyPiece {
     let spoken = text.clone();
     canvas(move |d, sz| {
         let s = text.format();
@@ -341,7 +362,10 @@ pub fn fitted_title(text: LocalizedText, size: f64, weight: FontWeight, color: C
             );
         }
     })
-    .a11y(move |a| a.label(spoken))
+    .a11y(move |a| match role {
+        Some(role) => a.label(spoken).role(role),
+        None => a.label(spoken),
+    })
     .height(size * 1.5)
     .any()
 }
@@ -455,7 +479,7 @@ pub fn game_header(
 ) -> AnyPiece {
     row((
         close_button(),
-        fitted_title(title, TITLE, FontWeight::Heavy, ink_at(0.85)).grow(Dimension::Width),
+        fitted_heading(title, TITLE, FontWeight::Heavy, ink_at(0.85)).grow(Dimension::Width),
         pause_button(crate::res::str::gk_pause(), pause_id, on_pause),
     ))
     .align(VAlign::Center)
@@ -468,7 +492,7 @@ pub fn game_header(
 pub fn game_header_plain(title: LocalizedText) -> AnyPiece {
     row((
         close_button(),
-        fitted_title(title, TITLE, FontWeight::Heavy, ink_at(0.85)).grow(Dimension::Width),
+        fitted_heading(title, TITLE, FontWeight::Heavy, ink_at(0.85)).grow(Dimension::Width),
         spacer().width(BUTTON),
     ))
     .align(VAlign::Center)
@@ -630,6 +654,8 @@ pub fn scrim() -> AnyPiece {
         d.fill(Shape::Rect(Rect::new(0.0, 0.0, sz.width, sz.height)), SCRIM);
     })
     .on_tap(|| {})
+    // A dimming layer, nothing to read or press.
+    .a11y(|a| a.decorative())
     .grow(Dimension::Both)
     .any()
 }
@@ -649,6 +675,7 @@ pub fn card(content: impl Piece) -> AnyPiece {
 /// A card's headline: "PAUSED", "GAME over".
 pub fn card_title(text: LocalizedText, color: Color) -> AnyPiece {
     label(text)
+        .a11y(|a| a.role(Role::Heading(2)))
         .font(Font::LargeTitle)
         .weight(FontWeight::Black)
         .color(color)
@@ -692,6 +719,7 @@ pub fn stat<M>(
 /// A settings card's section heading.
 pub fn section_heading(text: LocalizedText) -> AnyPiece {
     label(text)
+        .a11y(|a| a.role(Role::Heading(3)))
         .font(Font::Caption)
         .weight(FontWeight::Semibold)
         .color(TEXT_DIM)
@@ -731,6 +759,7 @@ pub fn instructions_card(
         pieces.push(match block {
             Help::Supplement(piece) => piece,
             Help::Heading(t) => label(t)
+                .a11y(|a| a.role(Role::Heading(3)))
                 .font(Font::Headline)
                 .color(Color::WHITE)
                 .align(TextAlign::Leading)
@@ -745,7 +774,11 @@ pub fn instructions_card(
     }
     card(
         column((
-            label(title).font(Font::Title2).bold().color(Color::WHITE),
+            label(title)
+                .a11y(|a| a.role(Role::Heading(2)))
+                .font(Font::Title2)
+                .bold()
+                .color(Color::WHITE),
             scroll(
                 column(pieces)
                     .spacing(10.0)

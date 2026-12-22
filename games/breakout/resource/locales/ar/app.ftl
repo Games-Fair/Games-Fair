@@ -3,6 +3,15 @@
 nav_breakout = كسر الطوب
 bk_level_caption = المستوى
 bk_lives = المحاولات
+bk_field_a11y = منطقة اللعب
+bk_bricks_left = { $n ->
+    [zero] لم يتبقَّ طوب
+    [one] تبقّت طوبة واحدة
+    [two] تبقّت طوبتان
+    [few] تبقّت { $n } طوبات
+    [many] تبقّت { $n } طوبة
+   *[other] تبقّت { $n } طوبة
+}
 bk_tap_to_launch = اضغط للإطلاق
 bk_drag_to_move = اسحب لتحريك المضرب
 bk_level_clear = اكتمل المستوى { $n }!

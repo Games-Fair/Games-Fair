@@ -2,6 +2,7 @@
 
 nav_blockblast = ブロック爆破
 bb_board_a11y = ブロック爆破の盤面と手持ちブロック
+bb_board_value = 埋まったマス：{ $filled }/{ $total }・置けるブロック：{ $fit }/{ $pieces }
 bb_no_moves = 置けるブロックがありません。
 bb_combo = コンボ ×{ $n }
 bb_lines = { $n } ライン

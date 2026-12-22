@@ -2,6 +2,7 @@
 
 nav_blockblast = Ledakan Balok
 bb_board_a11y = Papan dan baki balok Ledakan Balok
+bb_board_value = Kotak terisi: { $filled } dari { $total } · Balok yang muat: { $fit } dari { $pieces }
 bb_no_moves = Tidak ada balok di baki yang muat di papan.
 bb_combo = Kombo ×{ $n }
 bb_lines = { $n } baris

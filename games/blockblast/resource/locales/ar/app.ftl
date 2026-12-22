@@ -2,6 +2,7 @@
 
 nav_blockblast = تفجير المكعبات
 bb_board_a11y = لوحة تفجير المكعبات وصينية القطع
+bb_board_value = المربعات المملوءة: { $filled } من { $total } · القطع التي تتسع: { $fit } من { $pieces }
 bb_no_moves = لا تتسع اللوحة لأي قطعة في الصينية.
 bb_combo = تتابع ×{ $n }
 bb_lines = عدد الصفوف: { $n }

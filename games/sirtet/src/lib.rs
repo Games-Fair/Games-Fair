@@ -44,6 +44,9 @@ const WELL_INSET: f64 = 3.0;
 /// How long a line clear's call-out stays up (it fades over the last third).
 const CLEAR_POPUP_LIFE: f64 = 1.0;
 
+/// The letter each of the seven kinds in [`SHAPES`] is named after, for a screen reader.
+const SHAPE_LETTERS: [&str; 7] = ["I", "O", "T", "S", "Z", "J", "L"];
+
 /// 7 tetromino kinds × 4 rotations × 4 cells, as (row, col) offsets in a 4×4 box.
 const SHAPES: [[[(i32, i32); 4]; 4]; 7] = [
     // I
@@ -861,6 +864,11 @@ pub fn sirtet_page() -> AnyPiece {
             }
             ku.repaint.notify();
         })
+        .a11y(|a| {
+            a.label(crate::res::str::st_well_a11y())
+                .hint(crate::res::str::st_well_hint())
+                .role(Role::Button)
+        })
         .id(id!(st_canvas))
         .grow(Dimension::Both)
     };
@@ -889,7 +897,7 @@ pub fn sirtet_page() -> AnyPiece {
 /// The readouts under the header: score, level, lines, the best so far, and the piece coming
 /// next. The preview stays drawn, since a shape is not something a label can say.
 fn info_bar(ui: Rc<Ui>) -> AnyPiece {
-    let (su, lu, nu, pu) = (ui.clone(), ui.clone(), ui.clone(), ui.clone());
+    let (su, lu, nu, pu, vu) = (ui.clone(), ui.clone(), ui.clone(), ui.clone(), ui.clone());
     let score = chrome::info_stat(
         gamekit::res::str::gk_score(),
         move || {
@@ -939,7 +947,13 @@ fn info_bar(ui: Rc<Ui>) -> AnyPiece {
                 );
             }
         })
-        .a11y(|a| a.label(crate::res::str::st_next_a11y()))
+        .a11y(move |a| {
+            a.label(crate::res::str::st_next_a11y()).value(move || {
+                vu.repaint.track();
+                let letter = SHAPE_LETTERS[vu.game.borrow().next];
+                crate::res::str::st_shape_a11y(letter).format()
+            })
+        })
         .id(id!(st_next))
         .frame(64.0, 28.0),
     ))

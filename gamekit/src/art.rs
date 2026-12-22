@@ -7,7 +7,11 @@ pub const COLORS: [Color; 4] = [
     Color::hex(0x80CB3D),
     Color::hex(0xFFC332),
 ];
+/// Falling confetti `time` seconds in. None under reduced motion, where it is decoration only.
 pub fn confetti(d: &mut Draw, size: Size, time: f64) {
+    if day_core::reduce_motion() {
+        return;
+    }
     for i in 0..60 {
         let phase = (time * 0.48 + i as f64 * 0.137) % 1.;
         let x = (i as f64 * 0.61803398875 % 1.) * size.width + (time * 2. + i as f64).sin() * 12.;
@@ -27,7 +31,11 @@ pub fn confetti(d: &mut Draw, size: Size, time: f64) {
 /// Flood the board with its winning color as the confetti falls. A tied board stays neutral.
 pub fn finish(d: &mut Draw, size: Size, time: f64, winners: &[usize]) {
     if let Some(color) = crate::multiplayer::winner_color(winners) {
-        let fade = (time / 0.28).clamp(0.0, 1.0);
+        let fade = if day_core::reduce_motion() {
+            1.0
+        } else {
+            (time / 0.28).clamp(0.0, 1.0)
+        };
         d.fill(
             Shape::Rect(Rect::new(0., 0., size.width, size.height)),
             Color::rgba(color.r, color.g, color.b, 0.38 * fade),

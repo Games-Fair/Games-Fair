@@ -6,6 +6,14 @@ mi_time = Время
 mi_flag_mode = Режим флажков
 mi_flag_mode_a11y = Режим флажков: касание ставит флажок
 mi_board_a11y = Поле Сапёра
+mi_a11y_covered = Закрыта
+mi_a11y_flagged = Флажок
+mi_a11y_mine = Мина
+mi_a11y_near = { $n ->
+    [one] Рядом { $n } мина
+    [few] Рядом { $n } мины
+   *[other] Рядом { $n } мин
+}
 mi_swept = ОЧИЩЕНО!
 mi_boom = БУМ!
 mi_best_time = Лучшее время

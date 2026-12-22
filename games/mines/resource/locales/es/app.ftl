@@ -6,6 +6,13 @@ mi_time = Tiempo
 mi_flag_mode = Modo bandera
 mi_flag_mode_a11y = Modo bandera: tocar coloca una bandera
 mi_board_a11y = Tablero de Minas
+mi_a11y_covered = Cubierta
+mi_a11y_flagged = Con bandera
+mi_a11y_mine = Mina
+mi_a11y_near = { $n ->
+    [one] 1 mina alrededor
+   *[other] { $n } minas alrededor
+}
 mi_swept = ¡DESPEJADO!
 mi_boom = ¡BUM!
 mi_best_time = Mejor tiempo

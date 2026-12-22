@@ -379,7 +379,7 @@ pub fn flipside_page_for_players(players: Option<usize>) -> AnyPiece {
 }
 
 fn board_canvas(ui: Rc<Ui>) -> AnyPiece {
-    let (d, t, k) = (ui.clone(), ui.clone(), ui.clone());
+    let (d, t, k, a) = (ui.clone(), ui.clone(), ui.clone(), ui.clone());
     canvas(move |draw, size| {
         d.repaint.track();
         d.size.set(size);
@@ -390,7 +390,12 @@ fn board_canvas(ui: Rc<Ui>) -> AnyPiece {
             b,
             d.before.get(),
             d.flipped.get(),
-            d.age.get(),
+            // Under reduced motion the discs show their new color at once, without the flip.
+            if day_core::reduce_motion() {
+                1.0
+            } else {
+                d.age.get()
+            },
             Some(d.cursor.get()),
             d.last.get(),
             true,
@@ -411,7 +416,11 @@ fn board_canvas(ui: Rc<Ui>) -> AnyPiece {
     })
     .on_key(move |event| k.key(event.key))
     .focused(ui.focus)
-    .a11y(|a| a.label(crate::res::str::fs_board_a11y()))
+    // The square under the keyboard cursor, as the caption under the board says it.
+    .a11y(move |v| {
+        v.label(crate::res::str::fs_board_a11y())
+            .value(move || a.selection_text())
+    })
     .id(id!(fs_board))
     .grow(Dimension::Both)
     .any()

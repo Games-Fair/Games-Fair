@@ -2,6 +2,7 @@
 
 nav_blockblast = ब्लॉक धमाका
 bb_board_a11y = ब्लॉक धमाका बोर्ड और टुकड़ों की ट्रे
+bb_board_value = भरे हुए खाने: { $total } में से { $filled } · फ़िट होने वाले टुकड़े: { $pieces } में से { $fit }
 bb_no_moves = ट्रे का कोई टुकड़ा बोर्ड पर नहीं समाता।
 bb_combo = कॉम्बो ×{ $n }
 bb_lines = { $n } पंक्तियाँ

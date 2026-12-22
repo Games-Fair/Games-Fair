@@ -6,6 +6,13 @@ mi_time = Time
 mi_flag_mode = Flag Mode
 mi_flag_mode_a11y = Flag mode: a tap plants a flag
 mi_board_a11y = Mines board
+mi_a11y_covered = Covered
+mi_a11y_flagged = Flagged
+mi_a11y_mine = Mine
+mi_a11y_near = { $n ->
+    [one] 1 mine nearby
+   *[other] { $n } mines nearby
+}
 mi_swept = SWEPT!
 mi_boom = BOOM!
 mi_best_time = Best Time

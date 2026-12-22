@@ -2,6 +2,7 @@
 
 nav_blockblast = 블록 폭파
 bb_board_a11y = 블록 폭파 보드와 대기 블록
+bb_board_value = 채워진 칸: { $total }칸 중 { $filled }칸 · 놓을 수 있는 블록: { $pieces }개 중 { $fit }개
 bb_no_moves = 놓을 수 있는 블록이 없습니다.
 bb_combo = 콤보 ×{ $n }
 bb_lines = { $n }줄

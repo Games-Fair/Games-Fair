@@ -340,12 +340,23 @@ pub fn memory_page(players: usize) -> AnyPiece {
             let mut faces = step.faces.get();
             let mut ages = step.matched_age.get();
             let mut collecting = false;
+            // Less motion: cards turn at once, and a matched pair leaves after its hold
+            // without flying off the board.
+            let still = day_core::reduce_motion();
             for i in 0..30 {
                 let target = f64::from(g.matched[i] || g.first == Some(i) || g.second == Some(i));
-                faces[i] += (target - faces[i]).clamp(-delta * 2.0, delta * 2.0);
+                faces[i] = if still {
+                    target
+                } else {
+                    faces[i] + (target - faces[i]).clamp(-delta * 2.0, delta * 2.0)
+                };
                 if g.matched[i] {
                     collecting |= ages[i] < MATCH_HOLD && ages[i] + delta >= MATCH_HOLD;
-                    ages[i] = (ages[i] + delta).min(MATCH_DURATION);
+                    ages[i] = if still && ages[i] + delta >= MATCH_HOLD {
+                        MATCH_DURATION
+                    } else {
+                        (ages[i] + delta).min(MATCH_DURATION)
+                    };
                 }
             }
             if collecting {

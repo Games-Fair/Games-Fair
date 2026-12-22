@@ -322,8 +322,13 @@ pub fn pipes_page() -> AnyPiece {
         .any(),
     ]);
     let controls = row((
-        label(crate::res::str::pp_lock_mode()).color(chrome::TEXT),
-        toggle(ui.lock_mode).id(id!(pp_lock_mode)),
+        // The switch beside it carries the same name, so a screen reader hears it once.
+        label(crate::res::str::pp_lock_mode())
+            .color(chrome::TEXT)
+            .a11y(|a| a.hidden()),
+        toggle(ui.lock_mode)
+            .a11y(|a| a.label(crate::res::str::pp_lock_mode()))
+            .id(id!(pp_lock_mode)),
     ))
     .spacing(10.0)
     .padding(Space::S)
@@ -381,7 +386,7 @@ pub fn pipes_page() -> AnyPiece {
         .any()
 }
 fn board_canvas(ui: Rc<Ui>) -> AnyPiece {
-    let (d, t, k) = (ui.clone(), ui.clone(), ui.clone());
+    let (d, t, k, a) = (ui.clone(), ui.clone(), ui.clone(), ui.clone());
     canvas(move |draw, size| {
         d.repaint.track();
         d.size.set(size);
@@ -417,7 +422,10 @@ fn board_canvas(ui: Rc<Ui>) -> AnyPiece {
     })
     .on_key(move |event| k.key(event.key))
     .focused(ui.focus)
-    .a11y(|a| a.label(crate::res::str::pp_board_a11y()))
+    .a11y(move |a11y| {
+        a11y.label(crate::res::str::pp_board_a11y())
+            .value(move || a.selection())
+    })
     .id(id!(pp_board))
     .grow(Dimension::Both)
     .any()

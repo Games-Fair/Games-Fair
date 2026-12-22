@@ -6,6 +6,15 @@ mi_time = الوقت
 mi_flag_mode = وضع الأعلام
 mi_flag_mode_a11y = وضع الأعلام: النقر يضع علمًا
 mi_board_a11y = لوحة الألغام
+mi_a11y_covered = مغطى
+mi_a11y_flagged = عليه علم
+mi_a11y_mine = لغم
+mi_a11y_near = { $n ->
+    [one] لغم واحد قريب
+    [two] لغمان قريبان
+    [few] { $n } ألغام قريبة
+   *[other] { $n } لغمًا قريبًا
+}
 mi_swept = تم التطهير!
 mi_boom = انفجار!
 mi_best_time = أفضل وقت

@@ -2,6 +2,7 @@
 
 nav_blockblast = Scoppiablocchi
 bb_board_a11y = Griglia e vassoio dei pezzi di Scoppiablocchi
+bb_board_value = Caselle occupate: { $filled } su { $total } · Pezzi che entrano: { $fit } su { $pieces }
 bb_no_moves = Nessun pezzo del vassoio entra nella griglia.
 bb_combo = Combo ×{ $n }
 bb_lines = { $n } righe

@@ -3,6 +3,11 @@
 nav_breakout = Casse-briques
 bk_level_caption = Niveau
 bk_lives = Vies
+bk_field_a11y = Zone de jeu
+bk_bricks_left = { $n ->
+    [one] { $n } brique restante
+   *[other] { $n } briques restantes
+}
 bk_tap_to_launch = TAPEZ POUR LANCER
 bk_drag_to_move = GLISSEZ POUR DÉPLACER
 bk_level_clear = NIVEAU { $n } TERMINÉ !

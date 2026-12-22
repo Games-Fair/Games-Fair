@@ -217,6 +217,8 @@ pub fn ludo_page(catalog_humans: Option<usize>) -> AnyPiece {
                 Color::hex(0xFFF4D9),
             );
         })
+        // The status line above the board already says what was rolled.
+        .a11y(|a| a.decorative())
         .frame(40.0, 40.0),
         switch(
             move || {

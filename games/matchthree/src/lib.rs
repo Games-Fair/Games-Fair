@@ -152,8 +152,43 @@ fn cell_center(i: usize) -> (f64, f64) {
     ((i % N) as f64 + 0.5, (i / N) as f64 + 0.5)
 }
 impl Ui {
+    /// Whether to calm the effects: the game's own Reduce motion setting, or the system's.
+    fn reduced_motion(&self) -> bool {
+        self.reduced.get_untracked() || day_core::reduce_motion()
+    }
     fn style(&self) -> &'static Style {
         self.theme.get_untracked().style()
+    }
+    /// The cell under the keyboard cursor, in words: its piece with any special power and the
+    /// ice beneath it, a gap in the board, or nothing yet; and whether it is chosen to swap.
+    fn spoken_cursor(&self) -> String {
+        self.repaint.track();
+        let i = self.cursor.get();
+        let save = self.save.borrow();
+        let g = &save.game;
+        let mut state = if !active(g.level, i) {
+            crate::res::str::mt_a11y_gap().format()
+        } else if let Some(candy) = g.grid[i] {
+            spoken_candy(candy)
+        } else {
+            gamekit::res::str::party_empty().format()
+        };
+        if g.frost[i] > 0 {
+            state = crate::res::str::mt_a11y_iced(crate::res::str::MtA11yIced {
+                cell: state,
+                layers: crate::res::str::mt_need_layers(f64::from(g.frost[i])).format(),
+            })
+            .format();
+        }
+        if self.selected.get() == Some(i) {
+            state = crate::res::str::mt_a11y_selected(state.as_str()).format();
+        }
+        gamekit::res::str::party_selection(gamekit::res::str::PartySelection {
+            row: (i / N + 1) as f64,
+            column: (i % N + 1) as f64,
+            state,
+        })
+        .format()
     }
     fn tint(&self, i: u8) -> Color {
         (self.style().tint)(i)
@@ -224,7 +259,7 @@ impl Ui {
         // the board and a warning haptic, on top of the count turning red.
         if urgency(before) != Urgency::Low && urgency(after) == Urgency::Low {
             self.cue(&cues::WARNING);
-            if !self.reduced.get_untracked() {
+            if !self.reduced_motion() {
                 self.flash.set((0.45, ALARM));
             }
         }
@@ -320,7 +355,7 @@ impl Ui {
     /// allowed and the game still being played.
     fn throbbing(&self) -> bool {
         let g = &self.save.borrow().game;
-        !self.reduced.get_untracked() && urgency(g.moves) == Urgency::Low && !g.over()
+        !self.reduced_motion() && urgency(g.moves) == Urgency::Low && !g.over()
     }
     /// The moves count's color: plain while there are plenty, amber past the three-star line,
     /// and red at the end, pulsing between two reds while motion is allowed.
@@ -355,7 +390,7 @@ impl Ui {
             && !self.save.borrow().game.over()
     }
     fn idle_wanted(&self) -> bool {
-        !self.reduced.get_untracked() && self.resting()
+        !self.reduced_motion() && self.resting()
     }
     fn needs_frame(&self) -> bool {
         self.throbbing()
@@ -397,7 +432,7 @@ impl Ui {
             .filter(|&s| s != Special::Plain)
             .collect();
         let rainbow = specials.contains(&Special::Rainbow);
-        if !self.reduced.get_untracked() {
+        if !self.reduced_motion() {
             let power = 1.0
                 + 0.35 * f.chain.saturating_sub(1) as f64
                 + if specials.is_empty() { 0.0 } else { 0.8 };
@@ -460,7 +495,7 @@ impl Ui {
             return;
         }
         self.time.set(self.time.get() + dt);
-        let reduced = self.reduced.get_untracked();
+        let reduced = self.reduced_motion();
         let fx_live = self.step_fx(dt);
         let rest = !reduced && self.resting();
         self.calm.set(if rest { self.calm.get() + dt } else { 0.0 });
@@ -553,7 +588,7 @@ impl Ui {
         let returning = duration.is_none() && self.settling.get().is_some();
         if returning {
             self.elapsed.set(self.elapsed.get() + dt);
-            if self.elapsed.get() >= 0.16 || self.reduced.get_untracked() {
+            if self.elapsed.get() >= 0.16 || self.reduced_motion() {
                 self.settling.set(None);
             }
         }
@@ -630,7 +665,7 @@ impl Ui {
             self.hint.set(None);
             self.cursor.set(from);
             self.cue(&PICK);
-            if !self.reduced.get_untracked()
+            if !self.reduced_motion()
                 && let Some(cv) = self.save.borrow().game.grid[from]
             {
                 let (x, y) = cell_center(from);
@@ -663,7 +698,7 @@ impl Ui {
             self.drag.set(Some(hold));
             if let Some(to) = hold.preview.to.filter(|&to| Some(to) != old) {
                 self.cue(&cues::TICK);
-                if !self.reduced.get_untracked()
+                if !self.reduced_motion()
                     && let Some(cv) = self.save.borrow().game.grid[to]
                 {
                     let (x, y) = cell_center(to);
@@ -1044,6 +1079,8 @@ fn goal_row(ui: Rc<Ui>, slot: usize, row_id: fn(usize) -> ElementId) -> AnyPiece
             );
         }
     })
+    // The goal's name and count beside it say what it is and how far along it is.
+    .a11y(|a| a.decorative())
     .frame(22.0, 22.0);
     let name = label(move || {
         let key = match name_goal().map(|g| g.kind) {
@@ -1091,6 +1128,7 @@ fn goal_row(ui: Rc<Ui>, slot: usize, row_id: fn(usize) -> ElementId) -> AnyPiece
             );
         }
     })
+    .a11y(|a| a.decorative())
     .width(110.0)
     .height(12.0);
     let count = label(move || {
@@ -1121,8 +1159,28 @@ fn goal_row(ui: Rc<Ui>, slot: usize, row_id: fn(usize) -> ElementId) -> AnyPiece
         .align(VAlign::Center)
         .any()
 }
+/// A piece in words: its silhouette, which every theme keeps, and its special power.
+fn spoken_candy(candy: Candy) -> String {
+    let shape = match candy.color {
+        0 => crate::res::str::mt_a11y_circle(),
+        1 => crate::res::str::mt_a11y_diamond(),
+        2 => crate::res::str::mt_a11y_star(),
+        3 => crate::res::str::mt_a11y_square(),
+        4 => crate::res::str::mt_a11y_oval(),
+        _ => crate::res::str::mt_a11y_hexagon(),
+    }
+    .format();
+    match candy.special {
+        Special::Plain => shape,
+        Special::Row => crate::res::str::mt_a11y_striped_row(shape.as_str()).format(),
+        Special::Column => crate::res::str::mt_a11y_striped_column(shape.as_str()).format(),
+        Special::Wrapped => crate::res::str::mt_a11y_burst(shape.as_str()).format(),
+        Special::Rainbow => crate::res::str::mt_a11y_wildcard().format(),
+    }
+}
 fn board(ui: Rc<Ui>) -> AnyPiece {
     let (d, t, g, k, s) = (ui.clone(), ui.clone(), ui.clone(), ui.clone(), ui.clone());
+    let a = ui.clone();
     canvas(move |draw, size| {
         d.repaint.track();
         d.size.set(size);
@@ -1138,7 +1196,7 @@ fn board(ui: Rc<Ui>) -> AnyPiece {
             d.selected.get(),
             Some(d.cursor.get()),
             d.hint.get(),
-            d.reduced.get_untracked(),
+            d.reduced_motion(),
             d.preview(),
             d.settling.get(),
             &Effects {
@@ -1162,7 +1220,10 @@ fn board(ui: Rc<Ui>) -> AnyPiece {
     .on_pan(move |p| s.swipe(p))
     .on_key(move |e| k.key(e.key))
     .focused(ui.focus)
-    .a11y(|a| a.label(crate::res::str::mt_board_a11y()))
+    .a11y(move |a11y| {
+        a11y.label(crate::res::str::mt_board_a11y())
+            .value(move || a.spoken_cursor())
+    })
     .id(id!(mt_board))
     .grow(Dimension::Both)
     .any()
@@ -1659,7 +1720,16 @@ fn card(ui: Rc<Ui>, kind: Overlay) -> AnyPiece {
                     }))
                     .corner_radius(12.0)
                     .on_tap(move || u.start(i))
-                    .a11y(move |a| a.label((stage.name)()).role(Role::Button))
+                    .a11y(move |a| {
+                        // The stars and the lock are drawn as glyphs: say them in words.
+                        a.label((stage.name)())
+                            .role(Role::Button)
+                            .value(if unlocked {
+                                crate::res::str::mt_stars_a11y(f64::from(stars))
+                            } else {
+                                crate::res::str::mt_locked()
+                            })
+                    })
                     .id(id!(mt_stage, i + 1))
                     .grow(Dimension::Width)
                     .max_width(260.0)
@@ -1725,7 +1795,7 @@ fn card(ui: Rc<Ui>, kind: Overlay) -> AnyPiece {
                 if won { ACCENT } else { Color::WHITE },
             ));
             if won {
-                items.push(celebration(ui.reduced.get_untracked()));
+                items.push(celebration(ui.reduced_motion()));
             }
             items.push(
                 label(if won {

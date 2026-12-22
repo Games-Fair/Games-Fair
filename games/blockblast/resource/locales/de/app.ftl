@@ -2,6 +2,7 @@
 
 nav_blockblast = Blocksprenger
 bb_board_a11y = Blocksprenger-Spielfeld und Steinvorrat
+bb_board_value = Belegte Felder: { $filled } von { $total } · Passende Steine: { $fit } von { $pieces }
 bb_no_moves = Kein Stein aus dem Vorrat passt ins Feld.
 bb_combo = Kombo ×{ $n }
 bb_lines = { $n } Reihen

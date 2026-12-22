@@ -6,6 +6,13 @@ mi_time = Temps
 mi_flag_mode = Mode drapeau
 mi_flag_mode_a11y = Mode drapeau : toucher pose un drapeau
 mi_board_a11y = Grille du Démineur
+mi_a11y_covered = Cachée
+mi_a11y_flagged = Drapeau
+mi_a11y_mine = Mine
+mi_a11y_near = { $n ->
+    [one] 1 mine autour
+   *[other] { $n } mines autour
+}
 mi_swept = DÉMINÉ !
 mi_boom = BOUM !
 mi_best_time = Meilleur temps

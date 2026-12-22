@@ -2,6 +2,7 @@
 
 nav_blockblast = Explode-Blocos
 bb_board_a11y = Tabuleiro e bandeja de peças do Explode-Blocos
+bb_board_value = Casas ocupadas: { $filled } de { $total } · Peças que cabem: { $fit } de { $pieces }
 bb_no_moves = Nenhuma peça da bandeja cabe no tabuleiro.
 bb_combo = Combo ×{ $n }
 bb_lines = { $n } linhas

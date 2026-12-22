@@ -3,6 +3,8 @@
 nav_breakout = Pemecah Bata
 bk_level_caption = Level
 bk_lives = Nyawa
+bk_field_a11y = Area permainan
+bk_bricks_left = Sisa { $n } bata
 bk_tap_to_launch = KETUK UNTUK MELUNCURKAN
 bk_drag_to_move = SERET UNTUK MENGGERAKKAN
 bk_level_clear = LEVEL { $n } SELESAI!

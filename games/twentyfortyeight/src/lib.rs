@@ -549,6 +549,34 @@ impl Game {
         }
     }
 
+    /// The settled grid in words, row by row, for a screen reader: what the tiles show, with
+    /// the empty cells named.
+    fn spoken_grid(&self) -> String {
+        self.grid
+            .iter()
+            .enumerate()
+            .map(|(r, row)| {
+                let tiles = row
+                    .iter()
+                    .map(|&v| {
+                        if v == 0 {
+                            gamekit::res::str::party_empty().format()
+                        } else {
+                            v.to_string()
+                        }
+                    })
+                    .collect::<Vec<_>>()
+                    .join(", ");
+                crate::res::str::tf_board_row(crate::res::str::TfBoardRow {
+                    row: (r + 1) as f64,
+                    tiles,
+                })
+                .format()
+            })
+            .collect::<Vec<_>>()
+            .join(". ")
+    }
+
     fn step(&mut self, dt: f64) {
         match self.anim.phase {
             Phase::Idle => {}
@@ -923,7 +951,7 @@ pub fn twentyfortyeight_page() -> AnyPiece {
     });
 
     let cv = {
-        let (du, dr, ku) = (ui.clone(), ui.clone(), ui.clone());
+        let (du, dr, ku, au) = (ui.clone(), ui.clone(), ui.clone(), ui.clone());
         canvas(move |d, sz| {
             du.repaint.track();
             du.game.borrow_mut().field = sz;
@@ -998,6 +1026,12 @@ pub fn twentyfortyeight_page() -> AnyPiece {
             }
             drop(g);
             ku.repaint.notify();
+        })
+        .a11y(move |a| {
+            a.label(crate::res::str::tf_board_a11y()).value(move || {
+                au.repaint.track();
+                au.game.borrow().spoken_grid()
+            })
         })
         .id(id!(tf_canvas))
         .grow(Dimension::Both)
@@ -1120,7 +1154,12 @@ fn twentyfortyeight_clock(ui: Rc<Ui>) -> impl Piece {
                 let phase_before = ui.game.borrow().anim.phase;
                 let (happenings, best, phase) = {
                     let mut g = ui.game.borrow_mut();
-                    g.step(dt.as_secs_f64().min(0.1));
+                    // Less motion: each tween lands on its first frame.
+                    g.step(if day_core::reduce_motion() {
+                        SLIDE_DUR.max(POP_DUR)
+                    } else {
+                        dt.as_secs_f64().min(0.1)
+                    });
                     (std::mem::take(&mut g.happenings), g.best, g.anim.phase)
                 };
                 for h in happenings {
@@ -1336,7 +1375,7 @@ fn difficulty_picker(ui: Rc<Ui>) -> AnyPiece {
             .background(tint.with_alpha(0.18))
             .corner_radius(14.0)
             .on_tap(move || u.new_game(d))
-            .a11y(move |a| a.label(d.label()).role(Role::Button))
+            .a11y(move |a| a.label(d.label()).role(Role::Button).selected(d == current))
             .id(d.id())
             .grow(Dimension::Width)
             .max_width(chrome::CARD_W)

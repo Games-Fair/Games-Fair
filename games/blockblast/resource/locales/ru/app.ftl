@@ -2,6 +2,7 @@
 
 nav_blockblast = Взрыв блоков
 bb_board_a11y = Поле и лоток фигур игры «Взрыв блоков»
+bb_board_value = Заполнено клеток: { $filled } из { $total } · Помещается фигур: { $fit } из { $pieces }
 bb_no_moves = Ни одна фигура из лотка не помещается на поле.
 bb_combo = Комбо ×{ $n }
 bb_lines = Рядов: { $n }

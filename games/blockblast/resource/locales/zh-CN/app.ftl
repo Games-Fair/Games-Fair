@@ -2,6 +2,7 @@
 
 nav_blockblast = 方块爆破
 bb_board_a11y = 方块爆破棋盘及待放方块
+bb_board_value = 已填格子：{ $filled }/{ $total } · 可放方块：{ $fit }/{ $pieces }
 bb_no_moves = 待放区没有任何方块能放入棋盘。
 bb_combo = 连击 ×{ $n }
 bb_lines = { $n } 行

@@ -442,6 +442,7 @@ fn screen(ui: Rc<Ui>, phase: Phase) -> AnyPiece {
             for p in 0..g.count {
                 let s = ui.selected;
                 let u = ui.clone();
+                let spoken = name(&g, p);
                 rows.push(
                     label(name(&g, p))
                         .font(Font::Title)
@@ -476,7 +477,12 @@ fn screen(ui: Rc<Ui>, phase: Phase) -> AnyPiece {
                             u.selected.set(Some(p));
                             u.sound(false);
                         })
-                        .a11y(|a| a.role(Role::Button))
+                        // The white ring is the only sign of the pick, so it is spoken as selected.
+                        .a11y(move |a| {
+                            a.label(spoken)
+                                .role(Role::Button)
+                                .selected(move || s.get() == Some(p))
+                        })
                         .id(id!(impostor_vote, p))
                         .any(),
                 );

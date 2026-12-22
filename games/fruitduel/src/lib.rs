@@ -312,6 +312,14 @@ impl BoardGame for Game {
     fn status(&self) -> LocalizedText {
         gamekit::res::str::party_everyone_plays()
     }
+    // Every player's score, which the board otherwise shows only in drawn digits.
+    fn spoken_status(&self) -> LocalizedText {
+        if self.finished {
+            self.result_title()
+        } else {
+            host::with_scores(self, self.status())
+        }
+    }
     fn needs_frame(&self) -> bool {
         // Even untouched targets expire and are replaced during a live round.
         !self.finished

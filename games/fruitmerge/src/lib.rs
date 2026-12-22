@@ -136,6 +136,17 @@ impl BoardGame for Game {
     fn status(&self) -> day_localization_ui::LocalizedText {
         gamekit::res::str::party_count(self.score as f64)
     }
+    // "Score: 120" rather than a bare number.
+    fn spoken_status(&self) -> day_localization_ui::LocalizedText {
+        if self.finished {
+            self.result_title()
+        } else {
+            gamekit::res::str::party_series_score(gamekit::res::str::PartySeriesScore {
+                player: gamekit::res::str::gk_score().format(),
+                wins: f64::from(self.score),
+            })
+        }
+    }
     fn touch(&mut self, phase: TouchPhase, p: Point, s: Size) -> Vec<Feedback> {
         let (x, y, k) = layout(s);
         let px = p.x * s.width;

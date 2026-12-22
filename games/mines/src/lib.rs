@@ -484,7 +484,8 @@ impl Ui {
             }
             return;
         }
-        {
+        // Less motion: squares open and flags land at once, and a mine goes off without sparks.
+        if !day_core::reduce_motion() {
             let board = self.board.borrow();
             let mut fx = self.fx.borrow_mut();
             if let Some(i) = out.flagged.or(out.unflagged) {
@@ -500,7 +501,6 @@ impl Ui {
                 fx.pops.push((i, step * RIPPLE, 0.0));
             }
             if let Some(i) = out.boom {
-                fx.boom = Some((i, 0.0));
                 let at = self.lay.get().center(&board, i);
                 let mut seed = i as u64 * 2654435761 + 12345;
                 for _ in 0..26 {
@@ -523,6 +523,13 @@ impl Ui {
                         },
                     });
                 }
+            }
+        }
+        {
+            // The boom and the win also time the cards that follow, so they run either way.
+            let mut fx = self.fx.borrow_mut();
+            if let Some(i) = out.boom {
+                fx.boom = Some((i, 0.0));
             }
             if out.won {
                 fx.win = Some(0.0);
@@ -706,7 +713,7 @@ pub fn mines_page() -> AnyPiece {
 }
 
 fn board_canvas(ui: Rc<Ui>) -> impl Piece {
-    let (du, tu, gu, ku) = (ui.clone(), ui.clone(), ui.clone(), ui.clone());
+    let (du, tu, gu, ku, au) = (ui.clone(), ui.clone(), ui.clone(), ui.clone(), ui.clone());
     canvas(move |d, sz| {
         du.repaint.track();
         du.field.set(sz);
@@ -772,9 +779,38 @@ fn board_canvas(ui: Rc<Ui>) -> impl Piece {
     })
     .on_key(move |k| ku.key(k.key))
     .focused(ui.focus)
-    .a11y(|a| a.label(crate::res::str::mi_board_a11y()))
+    .a11y(move |a| {
+        a.label(crate::res::str::mi_board_a11y()).value(move || {
+            au.repaint.track();
+            au.cursor
+                .get()
+                .map(|i| spoken_square(&au.board.borrow(), i))
+                .unwrap_or_default()
+        })
+    })
     .id(id!(mi_board))
     .grow(Dimension::Both)
+}
+
+/// The square under the keyboard pointer, in words, as the board draws it: covered, flagged,
+/// a mine once the game is lost, or how many mines touch it.
+fn spoken_square(board: &Board, i: usize) -> String {
+    let (col, row) = board.col_row(i);
+    let state = match board.state[i] {
+        Square::Flagged => crate::res::str::mi_a11y_flagged(),
+        _ if board.lost_at.is_some() && board.mine[i] => crate::res::str::mi_a11y_mine(),
+        Square::Hidden => crate::res::str::mi_a11y_covered(),
+        Square::Revealed if board.near[i] > 0 => {
+            crate::res::str::mi_a11y_near(f64::from(board.near[i]))
+        }
+        Square::Revealed => gamekit::res::str::party_empty(),
+    };
+    gamekit::res::str::party_selection(gamekit::res::str::PartySelection {
+        row: (row + 1) as f64,
+        column: (col + 1) as f64,
+        state: state.format(),
+    })
+    .format()
 }
 
 /// The frame consumer: the clock, the effects, the press that becomes a flag, and the card a
@@ -855,7 +891,7 @@ fn draw_board(ui: &Ui, d: &mut Draw, sz: Size) {
     );
     // The whole board shakes when a mine goes off.
     let shake = match fx.boom {
-        Some((_, age)) if age < SHAKE => {
+        Some((_, age)) if age < SHAKE && !day_core::reduce_motion() => {
             let fade = 1.0 - age / SHAKE;
             let a = age * 46.0;
             (a.sin() * 7.0 * fade, (a * 1.7).cos() * 5.0 * fade)
@@ -887,6 +923,7 @@ fn draw_board(ui: &Ui, d: &mut Draw, sz: Size) {
         // The explosion's ring.
         if let Some((i, age)) = fx.boom
             && age < 0.6
+            && !day_core::reduce_motion()
         {
             let c = l.center(&board, i);
             let r = l.cell * (0.5 + age * 6.0);
@@ -1163,15 +1200,19 @@ fn flag_toggle(ui: Rc<Ui>) -> AnyPiece {
             fu.cue(&cues::TICK);
             fu.hud.notify();
         })
-        .a11y(|a| {
+        .a11y(move |a| {
             a.label(crate::res::str::mi_flag_mode_a11y())
                 .role(Role::Button)
+                .selected(move || on.get())
         })
         .id(id!(mi_flag_mode))
         .frame(44.0, 44.0)
     };
     row((
-        label(crate::res::str::mi_flag_mode()).color(chrome::TEXT),
+        // The button beside it carries the same name, so a screen reader hears it once.
+        label(crate::res::str::mi_flag_mode())
+            .color(chrome::TEXT)
+            .a11y(|a| a.hidden()),
         flag,
     ))
     .spacing(10.0)
@@ -1316,7 +1357,11 @@ fn picker_card(ui: Rc<Ui>) -> AnyPiece {
             .background(tint.with_alpha(0.18))
             .corner_radius(14.0)
             .on_tap(move || u.new_game(d))
-            .a11y(move |a| a.label(difficulty_label(d)).role(Role::Button))
+            .a11y(move |a| {
+                a.label(difficulty_label(d))
+                    .role(Role::Button)
+                    .selected(d == current)
+            })
             .id(difficulty_id(d))
             .grow(Dimension::Width)
             .max_width(chrome::CARD_W)

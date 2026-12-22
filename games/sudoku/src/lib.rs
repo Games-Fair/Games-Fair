@@ -369,6 +369,36 @@ fn cell_ink(g: &Model, i: usize) -> Color {
     }
 }
 
+/// What a cell holds, in words: the digit and the kind of digit its ink shows (a clue, a
+/// mistake, a checkpoint placement), its notes, or that it is empty.
+fn spoken_cell(g: &Model, i: usize) -> String {
+    let value = g.values[i];
+    if value == 0 {
+        let notes = (1..=9u16)
+            .filter(|digit| g.notes[i] & (1 << digit) != 0)
+            .map(|digit| digit.to_string())
+            .collect::<Vec<_>>();
+        return if notes.is_empty() {
+            gamekit::res::str::party_empty().format()
+        } else {
+            crate::res::str::su_cell_notes(notes.join(", ").as_str()).format()
+        };
+    }
+    let n = f64::from(value);
+    if g.given_up && g.given_up_fill[i] {
+        gamekit::res::str::party_count(n)
+    } else if g.is_user_wrong(i) || g.is_obvious_mistake(i) {
+        crate::res::str::su_cell_wrong(n)
+    } else if g.original[i] {
+        crate::res::str::su_cell_given(n)
+    } else if g.provisional[i] {
+        crate::res::str::su_cell_tentative(n)
+    } else {
+        gamekit::res::str::party_count(n)
+    }
+    .format()
+}
+
 /// Highlight: the selected cell, the same digit elsewhere (not in Expert), then its peers.
 fn cell_background(g: &Model, i: usize) -> Color {
     let Some(sel) = g.selected else {
@@ -978,6 +1008,7 @@ fn board_grid(ui: Rc<Ui>) -> impl Piece {
                         },
                     );
                 })
+                .a11y(|a| a.label(gamekit::res::str::gk_paused()))
                 .grow(Dimension::Both)
                 .id(id!(su_pause_cover))
             },
@@ -993,7 +1024,8 @@ fn board_grid(ui: Rc<Ui>) -> impl Piece {
 
 fn cell_piece(ui: Rc<Ui>, r: usize, c: usize) -> AnyPiece {
     let i = idx(r, c);
-    let (draw_ui, tap_ui, key_ui) = (ui.clone(), ui.clone(), ui);
+    let (draw_ui, tap_ui, key_ui, value_ui, selected_ui) =
+        (ui.clone(), ui.clone(), ui.clone(), ui.clone(), ui);
     canvas(move |d, sz| {
         draw_ui.board.track();
         let g = draw_ui.game.borrow();
@@ -1028,6 +1060,15 @@ fn cell_piece(ui: Rc<Ui>, r: usize, c: usize) -> AnyPiece {
             })
             .format(),
         )
+        .role(Role::Button)
+        .value(move || {
+            value_ui.board.track();
+            spoken_cell(&value_ui.game.borrow(), i)
+        })
+        .selected(move || {
+            selected_ui.board.track();
+            selected_ui.game.borrow().selected == Some(i)
+        })
     })
     .id(id!(su_cell, i))
     // Each cell takes a ninth of the board's width and is as tall as it is wide.
@@ -1307,8 +1348,11 @@ fn action_button(
     ui: Rc<Ui>,
     id: ElementId,
 ) -> AnyPiece {
-    let a11y_title = title();
-    let (du, ku) = (ui.clone(), ui);
+    // The caption and the highlight change with the game (Notes on, hints left), so the spoken
+    // name and selected state follow them as the drawing does.
+    let (title, highlighted) = (Rc::new(title), Rc::new(highlighted));
+    let (spoken_title, spoken_on) = (title.clone(), highlighted.clone());
+    let (du, ku, au) = (ui.clone(), ui.clone(), ui);
     canvas(move |d, sz| {
         du.board.track();
         let (w, h) = (sz.width, sz.height);
@@ -1352,7 +1396,18 @@ fn action_button(
     })
     .on_tap(action)
     .on_key(move |k| ku.key(k))
-    .a11y(move |a| a.label(a11y_title.clone()).role(Role::Button))
+    .a11y(move |a| {
+        let selected_ui = au.clone();
+        a.label(move || {
+            au.board.track();
+            spoken_title()
+        })
+        .role(Role::Button)
+        .selected(move || {
+            selected_ui.board.track();
+            spoken_on()
+        })
+    })
     .id(id)
     .aspect_ratio(ACTION_W / ACTION_H)
     .any()
@@ -1698,7 +1753,11 @@ fn difficulty_picker(ui: Rc<Ui>) -> AnyPiece {
             .background(tint.with_alpha(0.18))
             .corner_radius(14.0)
             .on_tap(move || u.new_game(d))
-            .a11y(move |a| a.label(difficulty_label(d)).role(Role::Button))
+            .a11y(move |a| {
+                a.label(difficulty_label(d))
+                    .role(Role::Button)
+                    .selected(d == current)
+            })
             .id(difficulty_id(d))
             .grow(Dimension::Width)
             .max_width(chrome::CARD_W)

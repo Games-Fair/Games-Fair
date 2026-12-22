@@ -6,6 +6,13 @@ mi_time = समय
 mi_flag_mode = झंडा मोड
 mi_flag_mode_a11y = झंडा मोड: टैप करने पर झंडा लगेगा
 mi_board_a11y = माइनस्वीपर बोर्ड
+mi_a11y_covered = ढका हुआ
+mi_a11y_flagged = झंडा लगा
+mi_a11y_mine = माइन
+mi_a11y_near = { $n ->
+    [one] पास में 1 माइन
+   *[other] पास में { $n } माइन
+}
 mi_swept = साफ़!
 mi_boom = धमाका!
 mi_best_time = सर्वश्रेष्ठ समय

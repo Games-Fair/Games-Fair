@@ -3,6 +3,11 @@
 nav_breakout = Quebra-Tijolos
 bk_level_caption = Nível
 bk_lives = Vidas
+bk_field_a11y = Área de jogo
+bk_bricks_left = { $n ->
+    [one] Resta { $n } bloco
+   *[other] Restam { $n } blocos
+}
 bk_tap_to_launch = TOQUE PARA LANÇAR
 bk_drag_to_move = ARRASTE PARA MOVER
 bk_level_clear = FASE { $n } CONCLUÍDA!

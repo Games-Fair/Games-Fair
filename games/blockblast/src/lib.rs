@@ -936,8 +936,10 @@ impl Play {
             return;
         }
         let fx = &self.fx;
+        // Under reduced motion the board holds still: no shake, no pulse.
+        let still = day_core::reduce_motion();
         // The board shakes and pulses; the tray and the held piece stay put.
-        let (sx, sy) = if fx.shake < SHAKE_DUR {
+        let (sx, sy) = if fx.shake < SHAKE_DUR && !still {
             let k = 1.0 - fx.shake / SHAKE_DUR;
             (
                 fx.shake_amp * k * (fx.shake * 55.0).sin(),
@@ -946,7 +948,7 @@ impl Play {
         } else {
             (0.0, 0.0)
         };
-        let pulse = if fx.pulse < PULSE_DUR {
+        let pulse = if fx.pulse < PULSE_DUR && !still {
             let t = fx.pulse / PULSE_DUR;
             1.0 + fx.pulse_amp * (t * PI).sin() * (1.0 - t)
         } else {
@@ -1234,7 +1236,9 @@ impl Play {
     fn draw_effects(&self, d: &mut Draw) {
         let (l, fx) = (self.lay, &self.fx);
         let scale = (l.side / 380.0).clamp(0.75, 1.25);
-        for p in &fx.particles {
+        // Reduced motion keeps the points and the call-out but drops the flying debris.
+        let still = day_core::reduce_motion();
+        for p in fx.particles.iter().filter(|_| !still) {
             if p.delay > 0.0 {
                 continue;
             }
@@ -1293,7 +1297,7 @@ impl Play {
                 },
             );
         }
-        for c in &fx.confetti {
+        for c in fx.confetti.iter().filter(|_| !still) {
             let a = (c.life / 0.6).clamp(0.0, 1.0);
             let (w, h) = (c.w, c.h);
             d.transformed(
@@ -1610,7 +1614,7 @@ pub fn blockblast_page() -> AnyPiece {
     .grow(Dimension::Both);
 
     let board = {
-        let (du, dr, hu, ku) = (ui.clone(), ui.clone(), ui.clone(), ui.clone());
+        let (du, dr, hu, ku, au) = (ui.clone(), ui.clone(), ui.clone(), ui.clone(), ui.clone());
         canvas(move |d, sz| {
             du.repaint.track();
             {
@@ -1679,7 +1683,22 @@ pub fn blockblast_page() -> AnyPiece {
             }
             ku.repaint.notify();
         })
-        .a11y(|a| a.label(crate::res::str::bb_board_a11y()))
+        // How full the board is and how many tray pieces still fit: the tray dims a piece
+        // that fits nowhere, which a screen reader would not otherwise hear.
+        .a11y(move |a| {
+            a.label(crate::res::str::bb_board_a11y()).value(move || {
+                au.repaint.track();
+                let p = au.play.borrow();
+                let m = &p.model;
+                crate::res::str::bb_board_value(crate::res::str::BbBoardValue {
+                    filled: m.grid.iter().filter(|c| c.is_some()).count() as f64,
+                    total: CELLS as f64,
+                    fit: (0..TRAY).filter(|&s| m.slot_fits(s)).count() as f64,
+                    pieces: m.tray.iter().filter(|t| t.is_some()).count() as f64,
+                })
+                .format()
+            })
+        })
         .id(id!(bb_canvas))
         .grow(Dimension::Both)
     };
@@ -1922,7 +1941,12 @@ fn difficulty_picker(ui: Rc<Ui>) -> AnyPiece {
             .background(tint.with_alpha(0.18))
             .corner_radius(14.0)
             .on_tap(move || u.new_game(d))
-            .a11y(move |a| a.label(difficulty_label(d)).role(Role::Button))
+            // The check mark on the current difficulty, spoken as selected.
+            .a11y(move |a| {
+                a.label(difficulty_label(d))
+                    .role(Role::Button)
+                    .selected(d == current)
+            })
             .id(difficulty_id(d))
             .grow(Dimension::Width)
             .max_width(chrome::CARD_W)

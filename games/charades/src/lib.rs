@@ -625,14 +625,34 @@ fn game_screen(ui: Rc<Ui>) -> AnyPiece {
     .a11y({
         let u = ui.clone();
         move |a| {
-            u.card.track();
-            let word = u
-                .round
-                .borrow()
-                .as_ref()
-                .and_then(|r| r.current().map(str::to_string))
-                .unwrap_or_default();
-            a.label(crate::res::str::ch_card_a11y(word))
+            // Read in a closure, so the label follows each new card.
+            let w = u.clone();
+            let label = move || {
+                w.card.track();
+                let word = w
+                    .round
+                    .borrow()
+                    .as_ref()
+                    .and_then(|r| r.current().map(str::to_string))
+                    .unwrap_or_default();
+                crate::res::str::ch_card_a11y(word).format()
+            };
+            // What the screen shows outside play, where there is no card to name.
+            let v = u.clone();
+            a.label(label).value(move || match v.phase.get() {
+                Phase::Ready => crate::res::str::ch_ready_title().format(),
+                Phase::Countdown => crate::res::str::ch_get_ready().format(),
+                Phase::TimeUp
+                    if v.round
+                        .borrow()
+                        .as_ref()
+                        .is_some_and(|r| r.remaining() > 0.0) =>
+                {
+                    crate::res::str::ch_out_of_cards().format()
+                }
+                Phase::TimeUp => crate::res::str::ch_time_up().format(),
+                Phase::Decks | Phase::Play | Phase::Results => String::new(),
+            })
         }
     })
     .id(id!(ch_canvas))
@@ -951,8 +971,13 @@ fn draw_round(ui: &Ui, d: &mut Draw, sz: Size) {
         Phase::Countdown => {
             let left = (COUNTDOWN - stage.in_phase).max(0.0);
             let n = left.ceil().max(1.0);
-            // Each number lands big and settles as its second runs out.
-            let frac = left - (n - 1.0);
+            // Each number lands big and settles as its second runs out; it holds one size under
+            // reduced motion.
+            let frac = if day_core::reduce_motion() {
+                0.5
+            } else {
+                left - (n - 1.0)
+            };
             let size = h.min(w) * (0.42 + 0.12 * frac);
             centered(
                 d,
@@ -1002,7 +1027,7 @@ fn draw_round(ui: &Ui, d: &mut Draw, sz: Size) {
             } else {
                 dim
             };
-            let pulse = if urgent {
+            let pulse = if urgent && !day_core::reduce_motion() {
                 1.0 + 0.12 * (1.0 - (left.fract()).abs())
             } else {
                 1.0
@@ -1090,6 +1115,13 @@ fn results_screen(ui: Rc<Ui>) -> AnyPiece {
                         Mark::Correct => chrome::draw_check_glyph(d, c, 16.0, glyph),
                         Mark::Pass => chrome::draw_cross_glyph(d, c, 14.0, glyph),
                     }
+                })
+                // The glyph is the only sign of how the word went.
+                .a11y(move |a| {
+                    a.label(match mark {
+                        Mark::Correct => crate::res::str::ch_correct(),
+                        Mark::Pass => crate::res::str::ch_pass(),
+                    })
                 })
                 .frame(22.0, 22.0),
             ))

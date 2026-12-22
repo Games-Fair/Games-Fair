@@ -3,6 +3,8 @@
 nav_breakout = 打砖块
 bk_level_caption = 等级
 bk_lives = 生命
+bk_field_a11y = 游戏区域
+bk_bricks_left = 剩余 { $n } 块砖
 bk_tap_to_launch = 点击发射
 bk_drag_to_move = 拖动移动球拍
 bk_level_clear = 第 { $n } 关完成！

@@ -1188,8 +1188,9 @@ impl Game {
             );
         }
 
-        // Particles.
-        for p in &self.particles {
+        // Particles, left out under reduced motion: the bricks still break without the sparks.
+        let still = day_core::reduce_motion();
+        for p in self.particles.iter().filter(|_| !still) {
             let a = (p.life / p.max).clamp(0.0, 1.0);
             d.fill(
                 Shape::Ellipse(Rect::new(
@@ -1829,7 +1830,8 @@ pub fn breakout_page() -> AnyPiece {
         .grow(Dimension::Both)
     };
     let field = {
-        let (du, dr, hu, cu, tu, ku) = (
+        let (du, dr, hu, cu, tu, ku, au) = (
+            ui.clone(),
             ui.clone(),
             ui.clone(),
             ui.clone(),
@@ -1911,6 +1913,13 @@ pub fn breakout_page() -> AnyPiece {
                 _ => {}
             }
         })
+        .a11y(move |a| {
+            a.label(crate::res::str::bk_field_a11y()).value(move || {
+                au.wall.track();
+                let left = au.game.borrow().bricks.iter().filter(|b| b.alive()).count();
+                crate::res::str::bk_bricks_left(left as f64).format()
+            })
+        })
         .id(id!(bk_canvas))
         .grow(Dimension::Both)
     };
@@ -1943,7 +1952,7 @@ pub fn breakout_page() -> AnyPiece {
 /// The readouts under the header: the score, the lives left, and the level. Lives stay dots;
 /// three of them read faster than the numeral three.
 fn info_bar(ui: Rc<Ui>) -> AnyPiece {
-    let (su, vu, lu) = (ui.clone(), ui.clone(), ui.clone());
+    let (su, vu, lu, au) = (ui.clone(), ui.clone(), ui.clone(), ui.clone());
     let score = chrome::info_stat(
         gamekit::res::str::gk_score(),
         move || {
@@ -1974,7 +1983,13 @@ fn info_bar(ui: Rc<Ui>) -> AnyPiece {
                 );
             }
         })
-        .a11y(|a| a.label(crate::res::str::bk_lives()))
+        // The dots are the only readout, so the count is spoken as the value.
+        .a11y(move |a| {
+            a.label(crate::res::str::bk_lives()).value(move || {
+                au.hud.track();
+                au.game.borrow().lives.max(0).to_string()
+            })
+        })
         .id(id!(bk_lives))
         .frame(62.0, 22.0),
     ))

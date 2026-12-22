@@ -2018,6 +2018,16 @@ impl Play {
         }
     }
 
+    /// Less motion: drop the effects that only move (shaken cards, sparks, rings and
+    /// confetti). The tweens that carry cards between piles stay, since they show where a
+    /// card went.
+    fn settle_effects(&mut self) {
+        self.fx.shakes.clear();
+        self.fx.particles.clear();
+        self.fx.rings.clear();
+        self.fx.confetti.clear();
+    }
+
     /// Cut the win short (a tap): straight to the results.
     fn skip_cascade(&mut self) -> bool {
         match self.fx.cascade.as_mut() {
@@ -3157,6 +3167,12 @@ fn solitaire_clock(ui: Rc<Ui>) -> impl Piece {
                 ui.play.borrow_mut().show_hint(v);
             }
             let tick = ui.play.borrow_mut().step(dt);
+            let skipped = day_core::reduce_motion() && {
+                let mut play = ui.play.borrow_mut();
+                play.settle_effects();
+                // The bouncing win cascade is all motion: go straight to the results.
+                play.skip_cascade()
+            };
             if tick.dealt {
                 ui.dealt();
                 ui.hud.notify();
@@ -3180,7 +3196,7 @@ fn solitaire_clock(ui: Rc<Ui>) -> impl Piece {
             if tick.busy {
                 ui.moving.notify();
             }
-            if tick.cascade_over {
+            if tick.cascade_over || skipped {
                 ui.show(Overlay::Win);
             } else if tick.stuck {
                 ui.cue(&cues::LETDOWN);
@@ -3403,7 +3419,11 @@ fn draw_picker(ui: Rc<Ui>) -> AnyPiece {
             .background(tint.with_alpha(0.18))
             .corner_radius(14.0)
             .on_tap(move || u.new_game(m))
-            .a11y(move |a| a.label(draw_label(m)).role(Role::Button))
+            .a11y(move |a| {
+                a.label(draw_label(m))
+                    .role(Role::Button)
+                    .selected(m == current)
+            })
             .id(draw_id(m))
             .grow(Dimension::Width)
             .max_width(chrome::CARD_W)

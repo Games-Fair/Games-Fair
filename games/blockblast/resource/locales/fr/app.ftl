@@ -2,6 +2,7 @@
 
 nav_blockblast = Explose-blocs
 bb_board_a11y = Grille et réserve de pièces d’Explose-blocs
+bb_board_value = Cases remplies : { $filled } sur { $total } · Pièces qui rentrent : { $fit } sur { $pieces }
 bb_no_moves = Aucune pièce de la réserve ne tient sur la grille.
 bb_combo = Combo ×{ $n }
 bb_lines = { $n } lignes

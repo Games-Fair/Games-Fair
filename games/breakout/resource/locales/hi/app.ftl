@@ -3,6 +3,11 @@
 nav_breakout = ईंट तोड़ो
 bk_level_caption = स्तर
 bk_lives = जीवन
+bk_field_a11y = खेल क्षेत्र
+bk_bricks_left = { $n ->
+    [one] { $n } ईंट बाकी
+   *[other] { $n } ईंटें बाकी
+}
 bk_tap_to_launch = लॉन्च के लिए टैप करें
 bk_drag_to_move = पैडल हिलाने के लिए खींचें
 bk_level_clear = स्तर { $n } पूरा!

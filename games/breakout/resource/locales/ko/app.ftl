@@ -3,6 +3,8 @@
 nav_breakout = 벽돌깨기
 bk_level_caption = 레벨
 bk_lives = 목숨
+bk_field_a11y = 플레이 영역
+bk_bricks_left = 남은 벽돌 { $n }개
 bk_tap_to_launch = 탭하여 발사
 bk_drag_to_move = 드래그하여 패들 이동
 bk_level_clear = 레벨 { $n } 완료!

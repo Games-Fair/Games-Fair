@@ -3,6 +3,11 @@
 nav_breakout = Rompeladrillos
 bk_level_caption = Nivel
 bk_lives = Vidas
+bk_field_a11y = Área de juego
+bk_bricks_left = { $n ->
+    [one] Queda { $n } ladrillo
+   *[other] Quedan { $n } ladrillos
+}
 bk_tap_to_launch = TOCA PARA LANZAR
 bk_drag_to_move = ARRASTRA PARA MOVER
 bk_level_clear = ¡NIVEL { $n } SUPERADO!
