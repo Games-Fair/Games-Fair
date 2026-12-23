@@ -1,4 +1,58 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
+[workspace]
+resolver = "2"
+members = [
+    ".",
+    "games/blockblast",
+    "games/breakout",
+    "games/charades",
+    "games/matchthree",
+    "games/mines",
+    "games/flipside",
+    "games/pipes",
+    "games/sirtet",
+    "games/solitaire",
+    "games/sudoku",
+    "games/twentyfortyeight",
+    "gamekit",
+    "game-resources",
+    "games/chess",
+    "games/tictactoe",
+    "games/memory",
+    "games/samething",
+    "games/moles",
+    "games/snakes",
+    "games/paintfight",
+    "games/pool",
+    "games/basketball",
+    "games/dotsboxes",
+    "games/ludo",
+    "games/minigolf",
+    "games/fruitmerge",
+    "games/fruitduel",
+    "games/buttonsoccer",
+    "games/impostor",
+]
+
+[workspace.package]
+version = "3.1.2"
+
+# Lint policy: Clippy's default lints plus a short list that catches defects rather than style.
+# The project's CI treats every warning as an error (`cargo clippy --all-targets -- -D warnings`),
+# so a finding blocks the change that introduced it. Fix findings in the code; for a site where
+# the lint is wrong, use `#[expect(clippy::<lint>, reason = "…")]`. A stricter table, up to
+# Clippy's `pedantic` group, is the project's choice; keep these lines in it.
+[workspace.lints.clippy]
+# Debugging and placeholder macros do not ship.
+dbg_macro = "warn"
+todo = "warn"
+unimplemented = "warn"
+# Every `unsafe` block states why it is sound in a `// SAFETY:` comment.
+undocumented_unsafe_blocks = "warn"
+# `unwrap()` aborts the app with no explanation. Return the error, or use `expect("…")` with the
+# invariant that makes the failure impossible. Tests are exempt (clippy.toml).
+unwrap_used = "warn"
+
 [package]
 name = "games-fair"
 version.workspace = true
@@ -104,61 +158,6 @@ opt-level = 3
 # unoptimized build does dozens of times slower; debug builds and walkthroughs optimize that crate.
 [profile.dev.package.solitaire]
 opt-level = 3
-
-
-[workspace]
-resolver = "2"
-members = [
-    ".",
-    "games/blockblast",
-    "games/breakout",
-    "games/charades",
-    "games/matchthree",
-    "games/mines",
-    "games/flipside",
-    "games/pipes",
-    "games/sirtet",
-    "games/solitaire",
-    "games/sudoku",
-    "games/twentyfortyeight",
-    "gamekit",
-    "game-resources",
-    "games/chess",
-    "games/tictactoe",
-    "games/memory",
-    "games/samething",
-    "games/moles",
-    "games/snakes",
-    "games/paintfight",
-    "games/pool",
-    "games/basketball",
-    "games/dotsboxes",
-    "games/ludo",
-    "games/minigolf",
-    "games/fruitmerge",
-    "games/fruitduel",
-    "games/buttonsoccer",
-    "games/impostor",
-]
-
-# Lint policy: Clippy's default lints plus a short list that catches defects rather than style.
-# The project's CI treats every warning as an error (`cargo clippy --all-targets -- -D warnings`),
-# so a finding blocks the change that introduced it. Fix findings in the code; for a site where
-# the lint is wrong, use `#[expect(clippy::<lint>, reason = "…")]`. A stricter table, up to
-# Clippy's `pedantic` group, is the project's choice; keep these lines in it.
-[workspace.lints.clippy]
-# Debugging and placeholder macros do not ship.
-dbg_macro = "warn"
-todo = "warn"
-unimplemented = "warn"
-# Every `unsafe` block states why it is sound in a `// SAFETY:` comment.
-undocumented_unsafe_blocks = "warn"
-# `unwrap()` aborts the app with no explanation. Return the error, or use `expect("…")` with the
-# invariant that makes the failure impossible. Tests are exempt (clippy.toml).
-unwrap_used = "warn"
-
-[workspace.package]
-version = "3.1.2"
 
 # Fixed-step physics and computer shot searches run within the animation frame.
 [profile.dev.package.minigolf]

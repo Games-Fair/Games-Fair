@@ -92,11 +92,15 @@ flow:
   - pause: { secs: 5 }
   - key: { id: paintfight_board, key: a, phase: up }
   - key: { id: paintfight_board, key: ArrowRight, phase: up }
-  - screenshot: paintfight-four-players
+  # Settings before the screenshot: a round lasts 45 seconds and its clock runs through a
+  # capture, which can take that long on a hosted simulator. Once the round is over the Pause
+  # button does nothing, and the settings card cannot be reached.
   - tap: { id: paintfight_pause }
   - tap: { id: paintfight_settings }
   - assert_visible: { id: paintfight_sounds }
   - tap: { id: paintfight_done }
+  - tap: { id: paintfight_resume }
+  - screenshot: paintfight-four-players
   - nav_back: {}
   - tap: { id: home_players_2 }
   - navigate: { route: pool }
