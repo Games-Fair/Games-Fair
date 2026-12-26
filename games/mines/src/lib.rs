@@ -250,64 +250,6 @@ fn claim_at_tap(press: &mut Option<Press>) -> bool {
     true
 }
 
-#[cfg(test)]
-mod press_tests {
-    use super::*;
-
-    fn down() -> Option<Press> {
-        Some(Press {
-            cell: 4,
-            age: 0.0,
-            moved: false,
-            handled: false,
-        })
-    }
-
-    /// Android's order: the drag ends, then the tap arrives. One move, not a flag and its undo.
-    #[test]
-    fn a_release_then_a_tap_is_one_move() {
-        let mut press = down();
-        assert!(claim_at_release(&mut press));
-        assert!(!claim_at_tap(&mut press));
-        assert!(press.is_none());
-    }
-
-    #[test]
-    fn a_tap_then_a_release_is_one_move() {
-        let mut press = down();
-        assert!(claim_at_tap(&mut press));
-        assert!(!claim_at_release(&mut press));
-    }
-
-    #[test]
-    fn a_tap_or_a_release_alone_still_moves() {
-        assert!(claim_at_tap(&mut None));
-        assert!(claim_at_release(&mut down()));
-    }
-
-    /// The frame clock marks a held press when it flags; neither report may act on it again.
-    #[test]
-    fn a_hold_leaves_nothing_for_the_release_or_the_tap() {
-        let mut press = down();
-        if let Some(p) = press.as_mut() {
-            p.handled = true;
-        }
-        assert!(!claim_at_release(&mut press));
-        assert!(!claim_at_tap(&mut press));
-    }
-
-    /// A slide is no tap at its release, but a platform that still calls it a tap is believed.
-    #[test]
-    fn a_slide_acts_only_if_the_platform_reports_a_tap() {
-        let mut press = down();
-        if let Some(p) = press.as_mut() {
-            p.moved = true;
-        }
-        assert!(!claim_at_release(&mut press));
-        assert!(claim_at_tap(&mut press));
-    }
-}
-
 /// Where the board sits in the canvas: square size and the board's top-left, centered both ways.
 #[derive(Clone, Copy, Default)]
 struct Lay {
@@ -1679,4 +1621,62 @@ pub fn mines_preview() -> AnyPiece {
         }
     })
     .any()
+}
+
+#[cfg(test)]
+mod press_tests {
+    use super::*;
+
+    fn down() -> Option<Press> {
+        Some(Press {
+            cell: 4,
+            age: 0.0,
+            moved: false,
+            handled: false,
+        })
+    }
+
+    /// Android's order: the drag ends, then the tap arrives. One move, not a flag and its undo.
+    #[test]
+    fn a_release_then_a_tap_is_one_move() {
+        let mut press = down();
+        assert!(claim_at_release(&mut press));
+        assert!(!claim_at_tap(&mut press));
+        assert!(press.is_none());
+    }
+
+    #[test]
+    fn a_tap_then_a_release_is_one_move() {
+        let mut press = down();
+        assert!(claim_at_tap(&mut press));
+        assert!(!claim_at_release(&mut press));
+    }
+
+    #[test]
+    fn a_tap_or_a_release_alone_still_moves() {
+        assert!(claim_at_tap(&mut None));
+        assert!(claim_at_release(&mut down()));
+    }
+
+    /// The frame clock marks a held press when it flags; neither report may act on it again.
+    #[test]
+    fn a_hold_leaves_nothing_for_the_release_or_the_tap() {
+        let mut press = down();
+        if let Some(p) = press.as_mut() {
+            p.handled = true;
+        }
+        assert!(!claim_at_release(&mut press));
+        assert!(!claim_at_tap(&mut press));
+    }
+
+    /// A slide is no tap at its release, but a platform that still calls it a tap is believed.
+    #[test]
+    fn a_slide_acts_only_if_the_platform_reports_a_tap() {
+        let mut press = down();
+        if let Some(p) = press.as_mut() {
+            p.moved = true;
+        }
+        assert!(!claim_at_release(&mut press));
+        assert!(claim_at_tap(&mut press));
+    }
 }
