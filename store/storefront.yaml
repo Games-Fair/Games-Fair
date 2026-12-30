@@ -20,7 +20,7 @@ storefront:
       downloads the public list of App Fair apps and their icons from appfair.net. That page also
       has a Donate row, which opens appfair.org/donate in the browser.
 
-      Memory, Fruit Merge, and Flipside are omitted on the App Store, TestFlight, and Google Play.
+      Fruit Merge and Flipside are omitted on the App Store, TestFlight, and Google Play.
       They are available on supported alternative marketplace installations on iOS and on Android
       installations outside Google Play.
 

@@ -116,9 +116,7 @@ impl Route for GameRoute {
 /// Both the home grid and incoming game routes consult this catalog policy.
 fn distribution_policy(game: Section) -> FeatureGate {
     match game {
-        Section::Memory | Section::FruitMerge | Section::Flipside => {
-            FeatureGate::IndependentDistribution
-        }
+        Section::FruitMerge | Section::Flipside => FeatureGate::IndependentDistribution,
         _ => FeatureGate::Everywhere,
     }
 }
@@ -933,10 +931,7 @@ mod catalog_tests {
     fn mobile_store_catalogs_exclude_only_the_channel_restricted_games() {
         use day_piece_appfair::distribution::Distribution::*;
         for game in CATALOG {
-            let restricted = matches!(
-                game,
-                Section::Memory | Section::FruitMerge | Section::Flipside
-            );
+            let restricted = matches!(game, Section::FruitMerge | Section::Flipside);
             let policy = distribution_policy(game);
             for source in [IosStandardOrUnknown, GooglePlay, AndroidUnknown] {
                 assert_eq!(policy.allows(source), !restricted, "{}", game.key());
@@ -1025,9 +1020,11 @@ mod score_format_tests {
         day::install_locales("en", crate::res::locales::CATALOG);
         day::locale().set("fr".into());
         assert_eq!(fair_chess::res::str::nav_chess().format(), "Échecs");
+        assert_eq!(memory::res::str::nav_memory().format(), "Mémoire");
         assert_eq!(gamekit::res::str::gk_resume().format(), "Reprendre");
         day::locale().set("en".into());
         assert_eq!(fair_chess::res::str::nav_chess().format(), "Chess");
+        assert_eq!(memory::res::str::nav_memory().format(), "Remember!");
     }
 
     fn game_resources_for_test(value: f64) -> String {

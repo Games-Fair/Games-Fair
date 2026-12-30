@@ -5,7 +5,8 @@
 The editable drawings live in `scripts/art/arcade.svg` and `scripts/arcade-art.py`. Render them with
 `python3 scripts/arcade-art.py` using Pillow and librsvg’s `rsvg-convert`. The exporter writes standalone SVGs for the scimitar, snake head and body, and Tic-Tac-Toe marks.
 The app rasterizes them with resvg, applies team ink through SVG currentColor, and caches a bitmap
-for the mounted board or preview. Memory cards, moles, rollers and fruit use bitmap atlases. The Basketball atlas projects seams onto a rotating sphere under
+for the mounted board or preview. **Remember!** uses a bitmap atlas for its cards. Moles,
+rollers and fruit also use bitmap atlases. The Basketball atlas projects seams onto a rotating sphere under
 a fixed light. Fruit Merge samples contact outlines from the same drawings used on the board.
 Impostor draws its catalog portrait on the canvas.
 
@@ -66,8 +67,9 @@ host uses fullscreen presentation so iOS honors these per-game orientation masks
 
 Native iOS, Android, and HarmonyOS show **Players: 1 2 3 4**. Web checks the toolkit's
 touch-capability probe after launch, so a narrow desktop window does not become a mobile device.
-The count means human players: 1 includes solo games and games with AI; 2 includes two-player
-and larger games; 3 and 4 include Memory, Whack-a-Mole, Snakes, Paint Fight, and group Charades.
+The count tracks human players. Select 1 for solo games and games with AI or 2 for games
+that support two players. The 3 and 4 filters include Whack-a-Mole, Snakes, Paint Fight,
+group Charades and **Remember!**
 Chess, Tic-Tac-Toe, Pool, Flipside, and Same Thing support at most two. Changing the filter fades/scales changed tiles
 in and out, respecting reduced motion. Launch and New Game use the catalog count directly.
 Saved rounds resume only when their human count matches the current selection.
@@ -104,8 +106,8 @@ checks two independent held joysticks, a real Pool pullback and settling shot, s
 hits, and background save/restore. It operates only on explicitly named emulators. `DAY_CLI`
 can select a locally built Day binary. Neither the helper nor test fixtures are bundled in the app.
 
-Rust coverage includes impossible human wins against Tic-Tac-Toe's AI, Memory turn rules and
-completion, the mole race and duplicate-hit rejection, simultaneous snake collisions, paint
+Rust tests cover turn rules and game completion in **Remember!** They also cover impossible
+human wins against Tic-Tac-Toe's AI, the mole race and duplicate-hit rejection, simultaneous snake collisions, paint
 ownership, timing, release behavior and both pickup effects, Pool pots/scratches/black-ball outcomes, malformed saves, independent finger
 ownership/cancellation, and catalog filtering. Screen tests include every new game and its help
 and setup surfaces. Browser checks cover desktop, narrow desktop, phone, and tablet profiles.

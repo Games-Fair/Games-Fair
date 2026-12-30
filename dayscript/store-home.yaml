@@ -4,7 +4,7 @@ name: store-catalog
 flow:
   - wait_for: { id: home_players_1 }
   - assert_visible: { id: tile_chess }
-  - assert_missing: { id: tile_memory }
+  - assert_visible: { id: tile_memory }
   - assert_missing: { id: tile_fruitmerge }
   - assert_missing: { id: tile_flipside }
   - screenshot: { name: store-home, title: Games, source: src/lib.rs }

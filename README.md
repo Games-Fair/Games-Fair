@@ -28,7 +28,7 @@ the App Fair publishes this app under are separate, and live in `Day-appfair.tom
 
 ## The games
 
-Memory, Fruit Merge and Flipside are available in normal debug builds, on desktop and web,
+Fruit Merge and Flipside are available in normal debug builds, on desktop and web,
 on iOS through alternative marketplaces, and on Android outside Google Play.
 The App Store, TestFlight and Google Play catalogs omit them. To change a game's
 distribution policy, edit `distribution_policy` in `src/lib.rs`.
@@ -85,15 +85,16 @@ distribution policy, edit `distribution_policy` in `src/lib.rs`.
   with separate sound, vibration, and reduced-motion settings.
 
 On phones, tablets, and touch-device browser profiles, **Players: 1 / 2 / 3 / 4** filters the
-catalog by the number of people playing. Desktop players can play Tic-Tac-Toe, Memory, Pool, Ludo,
+catalog by the number of people playing. Desktop players can play Tic-Tac-Toe, Remember!, Pool, Ludo,
 Button Soccer, Dots and Boxes, Mini Golf, and Fruit Merge alongside the classic solo games.
 Charades, Impostor, Same Thing, Fruit Duel, Paint Fight, Whack-a-Mole, Snakes, and Basketball Hoops use
 the mobile catalog. Flipside also supports pass-and-play on a shared device.
 
 - **Tic-Tac-Toe.** Two players or an unbeatable computer; animated marks, winning lines, draws,
   and rematches with a running win tally.
-- **Memory.** Thirty illustrated cards and fifteen pairs, with animated reveals and pair removal.
-  One to four players; matching keeps the turn, a mismatch passes it. Solo play counts attempts.
+- **Remember!** Find the fifteen pairs among thirty illustrated cards. A match earns another
+  turn. A mismatch passes play to the next player. Play against the computer or with up to
+  three friends.
 - **Same Thing.** Two cards share one picture. Tap it on your side to score. A wrong tap gives
   the opponent a point. Race another player or the computer to ten.
 - **Whack-a-Mole.** Simultaneous colored targets in eleven holes. Tap your color; the first to
