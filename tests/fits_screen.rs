@@ -602,6 +602,62 @@ fn selected_player_count_starts_each_game_without_setup() {
     drop(saved);
 }
 
+#[test]
+fn mines_holds_always_flag_and_the_toggle_sits_below_the_counters() {
+    use day_spec::{Touch, TouchPhase};
+
+    let selected = Signal::new(1usize);
+    let _saved = Saved::take(selected, &["mines.v1", "mines.settings", "mines.records"]);
+    let (mock, probe) = MockToolkit::new();
+    day_core::launch_with(mock, dayapp::window().size(375.0, 734.0), move || {
+        when(move || selected.get() == 1, mines::mines_page).any()
+    });
+    assert!(tap("mi_help_done"));
+    let frame = |id| frame_of(&probe.state.borrow(), id);
+    let toggle = frame("mi_flag_mode");
+    let board = frame("mi_board");
+    for counter in [frame("mi_mines_left"), frame("mi_time")] {
+        assert!(counter.origin.y + counter.size.height <= toggle.origin.y + SLACK);
+    }
+    assert!(toggle.origin.y + toggle.size.height <= board.origin.y + SLACK);
+
+    let center = Point::new(board.size.width / 2.0, board.size.height / 2.0);
+    let node = day_core::with_tree(|t| t.find_by_id("mi_board")).unwrap();
+    let send = |event| {
+        probe.emit(day_core::rnode_to_id(node), event);
+        flush_sync();
+    };
+    // A stationary hold flags before lift. Lifting must leave the flag in place.
+    for flag_mode in [false, true] {
+        if flag_mode {
+            assert!(tap("mi_flag_mode"));
+        }
+        send(Event::Touches(vec![Touch::new(
+            1,
+            TouchPhase::Began,
+            center,
+        )]));
+        send(Event::LongPress(center));
+        assert_eq!(text_of("mi_mines_left"), "9");
+        send(Event::Touches(vec![Touch::new(
+            1,
+            TouchPhase::Ended,
+            center,
+        )]));
+        assert_eq!(text_of("mi_mines_left"), "9");
+        send(Event::LongPress(center));
+        assert_eq!(text_of("mi_mines_left"), "10");
+    }
+    send(Event::Tap(center));
+    assert_eq!(text_of("mi_mines_left"), "9");
+    send(Event::Tap(center));
+    assert_eq!(text_of("mi_mines_left"), "10");
+    assert!(tap("mi_flag_mode"));
+    send(Event::Tap(center));
+    send(Event::LongPress(center)); // A revealed square cannot be flagged.
+    assert_eq!(text_of("mi_mines_left"), "10");
+}
+
 // The mock and AppKit both derive touch contacts from drags. A stationary mouse click
 // reaches this board as Event::Tap, without any TouchPhase::Began or keyboard event.
 #[test]

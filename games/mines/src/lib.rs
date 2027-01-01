@@ -18,7 +18,7 @@ use std::rc::Rc;
 use day_geometry::Affine;
 use day_part_haptics::Haptic;
 use day_pieces::prelude::*;
-use day_spec::Key;
+use day_spec::{Key, TouchPhase};
 use gamekit::chrome::cues::{self, with};
 use gamekit::chrome::{self, Cue, Feedback, Help, Pattern, Sfx, sfx};
 
@@ -58,10 +58,6 @@ const NUMBERS: [Color; 8] = [
 /// The biggest a square gets, so a desktop window shows a board rather than a wall of tiles.
 const MAX_CELL: f64 = 54.0;
 const PAD: f64 = 8.0;
-/// A press held this long flags without lifting the finger.
-const HOLD: f64 = 0.35;
-/// How far a press may slide and still count as a press rather than a scroll.
-const SLOP: f64 = 12.0;
 /// A square pops open over this long, each one waiting [`RIPPLE`] per step out from the tap.
 const POP: f64 = 0.18;
 const RIPPLE: f64 = 0.016;
@@ -210,46 +206,6 @@ impl Fx {
     }
 }
 
-/// A finger or pointer on the board: the square it went down on, how long it has been there, and
-/// whether it has already done something (a hold, a release or a tap that acted) or wandered off
-/// (a scroll).
-struct Press {
-    cell: usize,
-    age: f64,
-    moved: bool,
-    handled: bool,
-}
-
-/// Claim a press for the move its release makes, at the end of its drag: only a press that
-/// neither slid nor already acted. The press stays behind, marked, for [`claim_at_tap`].
-///
-/// A press that never moves reaches the board as a tap, as a zero-length drag, or as both, in
-/// either order (docs/canvas.md "Interaction"): Android reports the drag's end and then the tap.
-/// A tap in Flag Mode toggles, so answering both planted a flag and lifted it in the same touch.
-fn claim_at_release(press: &mut Option<Press>) -> bool {
-    match press.as_mut() {
-        Some(p) if !p.handled && !p.moved => {
-            p.handled = true;
-            true
-        }
-        _ => false,
-    }
-}
-
-/// Claim a press for a tap report. With no press (a backend that reports only taps) the tap
-/// acts; a press its release or a hold already acted on is spent, and cleared.
-fn claim_at_tap(press: &mut Option<Press>) -> bool {
-    let Some(p) = press.as_mut() else {
-        return true;
-    };
-    if p.handled {
-        *press = None;
-        return false;
-    }
-    p.handled = true;
-    true
-}
-
 /// Where the board sits in the canvas: square size and the board's top-left, centered both ways.
 #[derive(Clone, Copy, Default)]
 struct Lay {
@@ -314,7 +270,8 @@ struct Ui {
     difficulty: Cell<Difficulty>,
     records: RefCell<Records>,
     fx: RefCell<Fx>,
-    press: RefCell<Option<Press>>,
+    /// Touch feedback only. Day recognizes taps and holds separately.
+    pressed: Cell<Option<usize>>,
     /// Where the keyboard is pointing.
     cursor: Cell<Option<usize>>,
     /// The canvas's last size, which decides the next board's shape.
@@ -350,6 +307,7 @@ impl Ui {
     }
 
     fn show(&self, o: Overlay) {
+        self.pressed.set(None);
         self.overlay.set(o);
         self.repaint.notify();
         self.hud.notify();
@@ -383,7 +341,6 @@ impl Ui {
         *self.board.borrow_mut() = Board::new(cols, rows, d.mines(), gamekit::seed());
         self.difficulty.set(d);
         self.fx.borrow_mut().clear();
-        *self.press.borrow_mut() = None;
         self.cursor.set(None);
         self.counted.set(false);
         self.new_best.set(false);
@@ -392,24 +349,24 @@ impl Ui {
         self.cue(&cues::START);
     }
 
-    /// A tap: uncover, or plant a flag when Flag Mode is on.
+    fn hit(&self, p: Point) -> Option<usize> {
+        if self.overlay.get_untracked() != Overlay::None {
+            return None;
+        }
+        self.lay.get().hit(&self.board.borrow(), p)
+    }
+
     fn tap(&self, i: usize) {
-        let flag = self.flag_mode.get_untracked();
-        let out = {
-            let mut b = self.board.borrow_mut();
-            if flag { b.flag(i) } else { b.reveal(i) }
-        };
+        if self.flag_mode.get_untracked() {
+            return self.flag(i);
+        }
+        let out = self.board.borrow_mut().reveal(i);
         self.apply(i, out);
     }
 
-    /// A press held: the other action, so a hold flags while a tap uncovers (and the other way
-    /// round in Flag Mode).
-    fn hold(&self, i: usize) {
-        let flag = self.flag_mode.get_untracked();
-        let out = {
-            let mut b = self.board.borrow_mut();
-            if flag { b.reveal(i) } else { b.flag(i) }
-        };
+    /// Long presses and the F key always toggle a flag, even in Flag Mode.
+    fn flag(&self, i: usize) {
+        let out = self.board.borrow_mut().flag(i);
         self.apply(i, out);
     }
 
@@ -542,7 +499,7 @@ impl Ui {
             }
             Key::Character('f' | 'F') => {
                 self.cursor.set(Some(here));
-                self.hold(here);
+                self.flag(here);
             }
             Key::Escape => self.pause(),
             _ => return,
@@ -583,7 +540,7 @@ pub fn mines_page() -> AnyPiece {
         difficulty: Cell::new(difficulty),
         records: RefCell::new(gamekit::restore(RECORDS_KEY).unwrap_or_default()),
         fx: RefCell::new(Fx::default()),
-        press: RefCell::new(None),
+        pressed: Cell::new(None),
         cursor: Cell::new(None),
         field: Cell::new(Size::new(0.0, 0.0)),
         lay: Cell::new(Lay::default()),
@@ -649,78 +606,49 @@ pub fn mines_page() -> AnyPiece {
         }),
         Some(info_bar(ui.clone())),
         board.any(),
-        Some(flag_toggle(ui.clone())),
+        None,
     );
     zstack((content, overlays(ui), clock)).any()
 }
 
 fn board_canvas(ui: Rc<Ui>) -> impl Piece {
-    let (du, tu, gu, ku, au) = (ui.clone(), ui.clone(), ui.clone(), ui.clone(), ui.clone());
+    let focus = ui.focus;
+    let (du, tu, hu, ku, au) = (ui.clone(), ui.clone(), ui.clone(), ui.clone(), ui.clone());
     canvas(move |d, sz| {
         du.repaint.track();
         du.field.set(sz);
         du.lay.set(lay(&du.board.borrow(), sz));
         draw_board(&du, d, sz);
     })
+    // A stationary finger may never start a drag. Day recognizes the hold while
+    // the finger is down and suppresses the tap on release.
+    .on_long_press(move |p| {
+        if let Some(i) = hu.hit(p) {
+            hu.pressed.set(None);
+            hu.cursor.set(None);
+            hu.flag(i);
+        }
+    })
     .on_tap_at(move |p| {
-        if tu.overlay.get_untracked() != Overlay::None {
-            return;
-        }
-        // The drag's end or a hold may already have acted on this press.
-        if !claim_at_tap(&mut tu.press.borrow_mut()) {
-            return;
-        }
-        let hit = {
-            let b = tu.board.borrow();
-            tu.lay.get().hit(&b, p)
-        };
-        if let Some(i) = hit {
+        if let Some(i) = tu.hit(p) {
             tu.cursor.set(None);
             tu.tap(i);
         }
     })
-    .on_drag(move |dg| {
-        if gu.overlay.get_untracked() != Overlay::None {
-            return;
-        }
-        match dg.phase {
-            DragPhase::Began => {
-                let hit = {
-                    let b = gu.board.borrow();
-                    gu.lay.get().hit(&b, dg.location)
-                };
-                *gu.press.borrow_mut() = hit.map(|cell| Press {
-                    cell,
-                    age: 0.0,
-                    moved: false,
-                    handled: false,
-                });
-                gu.repaint.notify();
+    .on_touches(move |touches| {
+        let pressed = match touches {
+            [t] if t.phase == TouchPhase::Began => ui.hit(t.location),
+            [t] if matches!(t.phase, TouchPhase::Moved | TouchPhase::Stationary) => {
+                ui.pressed.get().filter(|&i| ui.hit(t.location) == Some(i))
             }
-            DragPhase::Ended => {
-                let acted = claim_at_release(&mut gu.press.borrow_mut());
-                if acted {
-                    let hit = {
-                        let b = gu.board.borrow();
-                        gu.lay.get().hit(&b, dg.location)
-                    };
-                    if let Some(i) = hit {
-                        gu.cursor.set(None);
-                        gu.tap(i);
-                    }
-                }
-                gu.repaint.notify();
-            }
-            _ => {
-                let far = dg.translation.x.abs().max(dg.translation.y.abs()) > SLOP;
-                if far && let Some(p) = gu.press.borrow_mut().as_mut() {
-                    p.moved = true;
-                }
-            }
+            _ => None,
+        };
+        if ui.pressed.replace(pressed) != pressed {
+            ui.repaint.notify();
         }
     })
     .on_key(move |k| ku.key(k.key))
-    .focused(ui.focus)
+    .focused(focus)
     .a11y(move |a| {
         a.label(crate::res::str::mi_board_a11y()).value(move || {
             au.repaint.track();
@@ -755,21 +683,14 @@ fn spoken_square(board: &Board, i: usize) -> String {
     .format()
 }
 
-/// The frame consumer: the clock, the effects, the press that becomes a flag, and the card a
-/// finished board earns.
+/// Advance the timer, effects and end-of-game cards.
 fn mines_clock(ui: Rc<Ui>) -> impl Piece {
     let demand = ui.clone();
     gamekit::animation::clock(
         move || {
             demand.repaint.track();
             demand.overlay.get() == Overlay::None
-                && (demand.board.borrow().live()
-                    || demand.fx.borrow().active()
-                    || demand
-                        .press
-                        .borrow()
-                        .as_ref()
-                        .is_some_and(|p| !p.handled && !p.moved))
+                && (demand.board.borrow().live() || demand.fx.borrow().active())
         },
         move |dt| {
             let dt = dt.as_secs_f64();
@@ -784,23 +705,6 @@ fn mines_clock(ui: Rc<Ui>) -> impl Piece {
                 }
             }
             ui.fx.borrow_mut().step(dt.min(0.1));
-            // A press held in place plants a flag, and says so, without waiting for the finger.
-            let held = {
-                let mut press = ui.press.borrow_mut();
-                match press.as_mut() {
-                    Some(p) if !p.handled && !p.moved => {
-                        p.age += dt;
-                        (p.age >= HOLD).then(|| {
-                            p.handled = true;
-                            p.cell
-                        })
-                    }
-                    _ => None,
-                }
-            };
-            if let Some(i) = held {
-                ui.hold(i);
-            }
             let (boom, win) = {
                 let fx = ui.fx.borrow();
                 (fx.boom.map(|(_, age)| age), fx.win)
@@ -853,12 +757,7 @@ fn draw_board(ui: &Ui, d: &mut Draw, sz: Size) {
             ),
             BOARD_BG,
         );
-        let pressed = ui
-            .press
-            .borrow()
-            .as_ref()
-            .filter(|p| !p.handled && !p.moved)
-            .map(|p| p.cell);
+        let pressed = ui.pressed.get();
         for i in 0..board.cells() {
             draw_cell(d, &board, &fx, &l, i, pressed, ui.cursor.get());
         }
@@ -1107,10 +1006,12 @@ fn info_bar(ui: Rc<Ui>) -> AnyPiece {
         Color::WHITE,
         id!(mi_time),
     );
-    chrome::info_row(vec![mines, time])
+    column((chrome::info_row(vec![mines, time]), flag_toggle(ui)))
+        .align(HAlign::Center)
+        .any()
 }
 
-/// Under the board: Flag Mode, the one control a game of Mines keeps reaching for.
+/// Flag Mode sits directly below the counters.
 fn flag_toggle(ui: Rc<Ui>) -> AnyPiece {
     let fu = ui.clone();
     let flag = {
@@ -1621,62 +1522,4 @@ pub fn mines_preview() -> AnyPiece {
         }
     })
     .any()
-}
-
-#[cfg(test)]
-mod press_tests {
-    use super::*;
-
-    fn down() -> Option<Press> {
-        Some(Press {
-            cell: 4,
-            age: 0.0,
-            moved: false,
-            handled: false,
-        })
-    }
-
-    /// Android's order: the drag ends, then the tap arrives. One move, not a flag and its undo.
-    #[test]
-    fn a_release_then_a_tap_is_one_move() {
-        let mut press = down();
-        assert!(claim_at_release(&mut press));
-        assert!(!claim_at_tap(&mut press));
-        assert!(press.is_none());
-    }
-
-    #[test]
-    fn a_tap_then_a_release_is_one_move() {
-        let mut press = down();
-        assert!(claim_at_tap(&mut press));
-        assert!(!claim_at_release(&mut press));
-    }
-
-    #[test]
-    fn a_tap_or_a_release_alone_still_moves() {
-        assert!(claim_at_tap(&mut None));
-        assert!(claim_at_release(&mut down()));
-    }
-
-    /// The frame clock marks a held press when it flags; neither report may act on it again.
-    #[test]
-    fn a_hold_leaves_nothing_for_the_release_or_the_tap() {
-        let mut press = down();
-        if let Some(p) = press.as_mut() {
-            p.handled = true;
-        }
-        assert!(!claim_at_release(&mut press));
-        assert!(!claim_at_tap(&mut press));
-    }
-
-    /// A slide is no tap at its release, but a platform that still calls it a tap is believed.
-    #[test]
-    fn a_slide_acts_only_if_the_platform_reports_a_tap() {
-        let mut press = down();
-        if let Some(p) = press.as_mut() {
-            p.moved = true;
-        }
-        assert!(!claim_at_release(&mut press));
-        assert!(claim_at_tap(&mut press));
-    }
 }
